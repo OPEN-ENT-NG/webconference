@@ -3,21 +3,33 @@ name: dev-check-repository
 on: [push]
 
 jobs:
-  build-node-test:
+  frontend-test:
     runs-on: ubuntu-latest
 
-    container:
-      image: opendigitaleducation/node:10-alpine
-      options: --user root -v ${{ github.workspace }}:/home/node/:rw
+    defaults:
+      run:
+        working-directory: frontend
+
+    env:
+      HUSKY: 0
 
     steps:
-      - uses: actions/checkout@v1
-      - name: Run npm install
-        run: npm install
-      - name: Run build node with Gulp
-        run: node_modules/gulp/bin/gulp.js build
-      - name: Run test
-        run: npm test
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # pnpm-lock.yaml is not committed: no frozen lockfile
+      - name: Install dependencies
+        run: pnpm install
+      - name: Lint
+        run: pnpm lint
+      - name: Test
+        run: pnpm test
+      - name: Build
+        run: pnpm build
 
   build-maven-test:
     runs-on: ubuntu-latest
@@ -25,6 +37,10 @@ jobs:
     container:
       image: maven:3.8.6-jdk-8
       options: --user root -v ${{ github.workspace }}:/home/maven/:rw
+
+    defaults:
+      run:
+        working-directory: backend
 
     steps:
       - uses: actions/checkout@v1
