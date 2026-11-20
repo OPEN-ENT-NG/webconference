@@ -1,0 +1,78 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { RouterProvider, createMemoryRouter } from 'react-router-dom';
+import { renderWithProviders } from '~/mocks/render';
+import { server } from '~/mocks/server';
+import { routes } from '~/routes';
+import { baseURL, roomsService } from '~/services/api/rooms.service';
+import { JOIN_POLL_DELAY_MS } from '~/services/queries/rooms.queries';
+
+const retryJoin = vi.spyOn(roomsService, 'retryJoin');
+
+const renderWaitingPage = () =>
+  renderWithProviders(
+    <RouterProvider
+      router={createMemoryRouter(routes, {
+        initialEntries: ['/join/room-1/waiting'],
+      })}
+    />,
+  );
+
+beforeEach(() => {
+  retryJoin.mockReset().mockReturnValue(undefined);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+afterAll(() => {
+  retryJoin.mockRestore();
+});
+
+describe('WaitingPage', () => {
+  test('explains that the room is not open and joins it again on demand', async () => {
+    const user = userEvent.setup();
+    renderWaitingPage();
+
+    expect(
+      await screen.findByRole('heading', {
+        name: "Oups ! La salle que vous tentez de rejoindre n'est pas encore ouverte.",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Gardez cette page ouverte : vous entrerez dans la salle dès son ouverture.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Créer une salle' }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Actualiser' }));
+
+    expect(retryJoin).toHaveBeenCalledWith('room-1');
+  });
+
+  test('joins the room as soon as its session opens', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let statusCalls = 0;
+    server.use(
+      http.get(`${baseURL}/rooms/:id/join/status`, () => {
+        statusCalls += 1;
+        return HttpResponse.json({ opened: statusCalls > 1 });
+      }),
+    );
+    renderWaitingPage();
+
+    await screen.findByRole('button', { name: 'Actualiser' });
+    await vi.waitFor(() => expect(statusCalls).toBe(1));
+    expect(retryJoin).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(JOIN_POLL_DELAY_MS);
+
+    await vi.waitFor(() => expect(retryJoin).toHaveBeenCalledWith('room-1'));
+    expect(statusCalls).toBe(2);
+  });
+});

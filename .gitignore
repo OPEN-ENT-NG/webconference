@@ -1,5 +1,9 @@
 /build
 /bin
+/backend/build
+/backend/bin
+/backend/.gradle
+/backend/.settings
 .DS_Store
 .classpath
 .project
@@ -7,14 +11,14 @@
 /.settings
 .jshintrc
 node_modules/
-src/main/resources/view
-src/main/resources/public/dist
-src/main/resources/public/js
-src/main/resources/public/template/entcore
-rev-manifest.json
+# React build copied by build.sh/Jenkinsfile: index.html goes to view/, the hashed assets to the root of public/
+/backend/src/main/resources/view/index.html
+/backend/src/main/resources/public/*.*
+# Only the prebuilt behaviours of the former AngularJS front are kept: other ENT apps load them
+/backend/src/main/resources/public/js/*
+!/backend/src/main/resources/public/js/behaviours.js
 /.idea
 gradle*
-/src/main/resources/public/font/
 .env
 target
 dependency-reduced-pom.xml

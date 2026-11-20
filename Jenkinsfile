@@ -7,15 +7,29 @@ pipeline {
             steps {
               script {
                 sh './build.sh init'
-                def version = sh(returnStdout: true, script: 'docker run --rm -u `id -u`:`id -g` --env MAVEN_CONFIG=/var/maven/.m2 -w /usr/src/maven -v ./:/usr/src/maven -v ~/.m2:/var/maven/.m2  opendigitaleducation/mvn-java8-node20:latest mvn -Duser.home=/var/maven help:evaluate -Dexpression=project.version -DforceStdout -q')
+                def version = sh(returnStdout: true, script: 'docker run --rm -u `id -u`:`id -g` --env MAVEN_CONFIG=/var/maven/.m2 -w /usr/src/maven -v ./backend/:/usr/src/maven -v ~/.m2:/var/maven/.m2  opendigitaleducation/mvn-java8-node20:latest mvn -Duser.home=/var/maven help:evaluate -Dexpression=project.version -DforceStdout -q')
                 buildName "${env.GIT_BRANCH.replace("origin/", "")}@${version}"
               }
             }
           }
-      stage('Build') {
+      stage('Frontend') {
         steps {
-          checkout scm
-          sh './build.sh init clean install publish'
+          dir('frontend') {
+            sh './build.sh clean init build'
+          }
+        }
+      }
+      stage('Backend') {
+        steps {
+          dir('backend') {
+            sh 'mkdir -p ./src/main/resources/public/ ./src/main/resources/view/'
+            sh 'find ./src/main/resources/public/ -maxdepth 1 -type f -exec rm -f {} +'
+            sh 'cp -R ../frontend/dist/* ./src/main/resources/'
+            sh 'rm -f ./src/main/resources/package.json'
+            sh 'mv ./src/main/resources/*.html ./src/main/resources/view'
+            sh './build.sh init clean install publish'
+            sh 'rm -rf ../frontend/dist'
+          }
         }
       }
         stage('Build image') {
@@ -24,4 +38,10 @@ pipeline {
             }
         }
     }
+
+  post {
+    cleanup {
+      sh 'cd backend && (docker-compose down || true) && cd ../frontend && (docker-compose down || true)'
+    }
+  }
 }
