@@ -1,6 +1,6 @@
 import { RouteObject, createBrowserRouter } from 'react-router-dom';
 import { PageError } from './errors/PageError';
-import { JoinErrorPage } from './join/JoinErrorPage';
+import { JoinErrorPage, joinErrorLoader } from './join/JoinErrorPage';
 import { WaitingPage } from './join/WaitingPage';
 import { RoomsPage } from './rooms/RoomsPage';
 
@@ -34,6 +34,7 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'error/:code',
+        loader: joinErrorLoader,
         element: <JoinErrorPage />,
       },
     ],

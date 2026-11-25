@@ -1,4 +1,4 @@
-import { CreateRoomPayload, Room } from '~/models/room';
+import { Room, RoomPayload } from '~/models/room';
 
 export const ROOM_NAME_MAX_LENGTH = 50;
 
@@ -16,7 +16,8 @@ export const getRoomFormDefaultValues = (
   room: Room | undefined,
   defaultStructureId: string,
 ): RoomFormValues => ({
-  structure: room?.structure ?? defaultStructureId,
+  // An edited room keeps its structure, even none: the server sets one when the room first opens.
+  structure: room ? (room.structure ?? '') : defaultStructureId,
   name: room?.name ?? '',
   guest_link_enabled: room?.guest_link_enabled ?? false,
   allow_waiting_room: room?.allow_waiting_room ?? true,
@@ -25,19 +26,9 @@ export const getRoomFormDefaultValues = (
   streaming_key: room?.streaming_key ?? '',
 });
 
-export const isRoomFormComplete = ({
-  name,
-  allow_streaming,
-  streaming_link,
-  streaming_key,
-}: RoomFormValues) =>
-  name.trim() !== '' &&
-  (!allow_streaming ||
-    (streaming_link.trim() !== '' && streaming_key.trim() !== ''));
-
-export const toRoomPayload = (values: RoomFormValues): CreateRoomPayload => ({
+export const toRoomPayload = (values: RoomFormValues): RoomPayload => ({
   name: values.name.trim(),
-  structure: values.structure,
+  structure: values.structure || null,
   allow_waiting_room: values.allow_waiting_room,
   allow_streaming: values.allow_streaming,
   streaming_link: values.streaming_link.trim() || null,

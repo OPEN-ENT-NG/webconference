@@ -15,7 +15,13 @@ import org.entcore.common.user.UserInfos;
 import java.util.List;
 import java.util.UUID;
 
+import static fr.openent.webConference.helper.GuestLinkHelper.generateToken;
+
 public class DefaultRoomService implements RoomService {
+    // Every column but the BBB passwords, which only the join routes need.
+    private static final String PUBLIC_COLUMNS = "id, name, owner, sessions, link, allow_waiting_room, allow_streaming," +
+            " streaming_link, streaming_key, active_session, structure, collab, opener, guest_link_enabled, guest_token, guest_session";
+
     private StructureService structureService = new DefaultStructureService();
 
     @Override
@@ -23,7 +29,8 @@ public class DefaultRoomService implements RoomService {
         StringBuilder query = new StringBuilder();
         JsonArray params = new JsonArray();
 
-        query.append("SELECT r.id, name, owner AS owner_id, sessions, link, public_link, allow_waiting_room, allow_streaming, streaming_link, streaming_key, active_session, structure, collab, opener, guest_link_enabled ")
+        query.append("SELECT r.id, name, owner AS owner_id, sessions, link, public_link, allow_waiting_room, allow_streaming, streaming_link, streaming_key, active_session, structure, collab, opener, guest_link_enabled, ")
+                .append("COALESCE((SELECT s.streaming FROM ").append(WebConference.SESSION_TABLE).append(" s WHERE s.id = r.active_session), FALSE) AS streaming_active ")
                 .append("FROM ").append(WebConference.ROOM_TABLE).append(" r ")
                 .append("LEFT JOIN ").append(WebConference.ROOM_SHARES_TABLE).append(" rs ON r.id = rs.resource_id ")
                 .append("LEFT JOIN ").append(WebConference.MEMBERS_TABLE).append(" m ON (m.id = rs.member_id AND m.group_id IS NOT NULL) ")
@@ -69,16 +76,16 @@ public class DefaultRoomService implements RoomService {
     }
 
     @Override
-    public void create(String referer, JsonObject room, UserInfos user, Handler<Either<String, JsonObject>> handler) {
+    public void create(String referer, JsonObject room, UserInfos user, boolean guestLinkEnabled, Handler<Either<String, JsonObject>> handler) {
         String id = UUID.randomUUID().toString();
         String moderatorPW = UUID.randomUUID().toString();
         String attendeePW = UUID.randomUUID().toString();
         String link = referer + "/rooms/" + id + "/join";
         String query = "INSERT INTO " + WebConference.ROOM_TABLE +
                 " (id, name, owner, moderator_pw, attendee_pw, link, allow_waiting_room, allow_streaming," +
-                " streaming_link, streaming_key, structure)" +
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)" +
-                " RETURNING *;";
+                " streaming_link, streaming_key, structure, guest_link_enabled, guest_token)" +
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)" +
+                " RETURNING " + PUBLIC_COLUMNS + ";";
         JsonArray params = new JsonArray()
                 .add(id)
                 .add(room.getString(Field.NAME, ""))
@@ -90,8 +97,28 @@ public class DefaultRoomService implements RoomService {
                 .add(room.getBoolean(Field.ALLOW_STREAMING))
                 .add(room.getString(Field.STREAMING_LINK))
                 .add(room.getString(Field.STREAMING_KEY))
-                .add(room.getString(Field.STRUCTURE, ""));
+                .add(room.getString(Field.STRUCTURE, ""))
+                .add(guestLinkEnabled)
+                .add(guestLinkEnabled ? generateToken() : null);
 
+        Sql.getInstance().prepared(query, params, SqlResult.validUniqueResultHandler(handler));
+    }
+
+    @Override
+    public void updateSettings(String id, JsonObject room, Handler<Either<String, JsonObject>> handler) {
+        String query = "UPDATE " + WebConference.ROOM_TABLE +
+                " SET name = ?, structure = ?, allow_waiting_room = ?," +
+                " allow_streaming = ?, streaming_link = ?, streaming_key = ?" +
+                " WHERE id = ?" +
+                " RETURNING " + PUBLIC_COLUMNS + ";";
+        JsonArray params = new JsonArray()
+                .add(room.getString(Field.NAME))
+                .add(room.getString(Field.STRUCTURE))
+                .add(room.getBoolean(Field.ALLOW_WAITING_ROOM, false))
+                .add(room.getBoolean(Field.ALLOW_STREAMING, false))
+                .add(room.getString(Field.STREAMING_LINK, null))
+                .add(room.getString(Field.STREAMING_KEY, null))
+                .add(id);
         Sql.getInstance().prepared(query, params, SqlResult.validUniqueResultHandler(handler));
     }
 

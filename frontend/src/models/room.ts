@@ -14,9 +14,11 @@ export type Room = {
   allow_waiting_room: boolean;
   allow_streaming: boolean;
   streaming_link: string | null;
-  streaming_key: string | null;
+  // Recorded by the server from the last start or stop, since BigBlueButton does not report it.
+  streaming_active?: boolean;
   guest_link_enabled: boolean;
   // Only sent to the room's managers.
+  streaming_key?: string | null;
   guest_link?: string;
   guest_link_state?: GuestLinkState;
 };
@@ -27,20 +29,15 @@ export type RoomRecord = Omit<Room, 'owner_id'> & {
   uai?: string;
 };
 
-export type CreateRoomPayload = Pick<
+export type RoomPayload = Pick<
   Room,
   | 'name'
   | 'structure'
   | 'allow_waiting_room'
   | 'allow_streaming'
   | 'streaming_link'
-  | 'streaming_key'
   | 'guest_link_enabled'
->;
-
-// The update query rewrites collab and opener: omitting them resets the room's moderation state.
-export type UpdateRoomPayload = CreateRoomPayload &
-  Pick<Room, 'collab' | 'opener'>;
+> & { streaming_key: string | null };
 
 // BigBlueButton values are forwarded as the raw XML strings ("true", "3").
 export type MeetingInfo = {

@@ -47,9 +47,29 @@ describe('RoomsPage', () => {
     expect(within(details).getByText('Séance en cours')).toBeInTheDocument();
     expect(
       within(details).getByText(
-        "Salle d'attente activée · Salle ouverte par Fake User · 3 session(s)",
+        "Salle d'attente activée · Salle ouverte par Fake User · 3 séances",
       ),
     ).toBeInTheDocument();
+  });
+
+  test('keeps the rooms on screen when a refetch fails', async () => {
+    renderWithRooms(<RoomsPage />);
+    await getRoomItems();
+
+    server.use(
+      http.get(
+        `${baseURL}/rooms`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    await queryClient.refetchQueries({ queryKey: ['rooms', 'list'] });
+
+    expect(await getRoomItems()).toHaveLength(2);
+    expect(
+      screen.queryByText(
+        "Les salles n'ont pas pu être chargées. Veuillez rafraîchir la page.",
+      ),
+    ).not.toBeInTheDocument();
   });
 
   test('shows the features of each room', async () => {

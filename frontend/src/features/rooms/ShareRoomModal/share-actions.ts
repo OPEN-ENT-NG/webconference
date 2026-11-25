@@ -12,7 +12,7 @@ export const ROOM_SHARE_ACTIONS: ShareRightActionDisplayName[] = [
 const FALLBACK_DEFAULT_ACTIONS = ['webconference.contrib'];
 
 const isRoomShareAction = (id: string): id is ShareRightActionDisplayName =>
-  (ROOM_SHARE_ACTIONS as string[]).includes(id);
+  ROOM_SHARE_ACTIONS.some((action) => action === id);
 
 // The platform names the actions after the module rights ("webconference.contrib").
 export const toDefaultShareActions = (

@@ -20,7 +20,7 @@ export const RoomList = ({
       {rooms.map((room) => {
         const isSelected = room.id === selectedRoomId;
         return (
-          <li key={room.id} aria-current={isSelected}>
+          <li key={room.id} aria-current={isSelected ? 'true' : undefined}>
             <RoomCard
               room={room}
               isSelected={isSelected}

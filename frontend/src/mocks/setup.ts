@@ -2,12 +2,19 @@ import '@testing-library/jest-dom/vitest';
 import { odeServices } from '@edifice.io/client';
 import { useToast } from '@edifice.io/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
-import webconferenceFr from '../../../backend/src/main/resources/i18n/fr.json';
 import i18n from '~/i18n';
 import { queryClient } from '~/providers';
 import { server } from './server';
 
 // i18next-http-backend loads through fetch, which cannot resolve relative URLs under Node.
+// A glob rather than an import: the Docker build only mounts frontend/, and tsc would
+// fail to resolve a static import of the backend file there.
+const [webconferenceFr] = Object.values(
+  import.meta.glob<Record<string, string>>(
+    '../../../backend/src/main/resources/i18n/fr.json',
+    { eager: true, import: 'default' },
+  ),
+);
 i18n.addResourceBundle('fr', 'webconference', webconferenceFr);
 
 // jsdom has no matchMedia: width queries are answered from the jsdom window width (1024px).

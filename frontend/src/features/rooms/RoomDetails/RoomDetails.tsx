@@ -21,8 +21,10 @@ export const RoomDetails = ({ room }: { room: Room }) => {
   const metadata = [
     hasSeveralStructures && getStructureName(room.structure),
     room.allow_waiting_room && t('webconference.room.waiting.room.enabled'),
-    isActive && room.opener && `${t('webconference.opened.by')} ${room.opener}`,
-    `${room.sessions} ${t('webconference.sessions')}`,
+    isActive &&
+      room.opener &&
+      t('webconference.opened.by.user', { name: room.opener }),
+    t('webconference.sessions.count', { count: room.sessions }),
   ].filter(Boolean);
 
   return (
@@ -30,7 +32,7 @@ export const RoomDetails = ({ room }: { room: Room }) => {
       aria-labelledby={TITLE_ID}
       className="d-flex flex-column gap-24 py-24 p-lg-32"
     >
-      <div className="d-flex flex-column gap-12">
+      <div className="d-flex flex-column gap-8">
         <div className="d-flex align-items-start justify-content-between gap-16">
           <Heading
             id={TITLE_ID}
@@ -42,7 +44,7 @@ export const RoomDetails = ({ room }: { room: Room }) => {
           </Heading>
           {canManage && canCreate && <RoomActionsMenu room={room} />}
         </div>
-        <div>
+        <div className="d-flex flex-wrap align-items-center gap-8">
           {isActive ? (
             <Badge variant={{ type: 'status', level: 'success' }}>
               {t('webconference.session.active')}
@@ -52,11 +54,11 @@ export const RoomDetails = ({ room }: { room: Room }) => {
               {t('webconference.session.none')}
             </Badge>
           )}
+          <span className="small text-gray-700">{metadata.join(' · ')}</span>
         </div>
-        <p className="small text-gray-700">{metadata.join(' · ')}</p>
       </div>
       {canContrib && <RoomSessionActions room={room} />}
-      <div className="d-flex flex-column gap-16 mt-8">
+      <div className="d-flex flex-column gap-16 border-top pt-24">
         <Heading level="h3" headingStyle="h4">
           {t('webconference.attendee.invite')}
         </Heading>

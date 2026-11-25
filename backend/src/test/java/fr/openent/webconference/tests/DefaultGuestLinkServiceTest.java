@@ -89,8 +89,8 @@ public class DefaultGuestLinkServiceTest {
     }
 
     @Test
-    public void linkIsNotBoundToASessionThatDoesNotRun(TestContext ctx) {
-        Mockito.when(provider.getMeetingStatus(SESSION)).thenReturn(Future.succeededFuture(MeetingStatus.NOT_RUNNING));
+    public void linkIsNotBoundToAnEndedSession(TestContext ctx) {
+        Mockito.when(provider.getMeetingStatus(SESSION)).thenReturn(Future.succeededFuture(MeetingStatus.ENDED));
 
         service.bindToRunningSession(room(true, SESSION, null), provider).onComplete(ctx.asyncAssertSuccess(bound ->
                 ctx.assertFalse(bound)));

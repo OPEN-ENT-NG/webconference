@@ -72,8 +72,10 @@ EOF
   ./edifice version $EDIFICE_CLI_DEBUG_OPTION
 }
 
+INIT_DONE=""
 if [ ! -e .env ]; then
   init
+  INIT_DONE="true"
 fi
 
 for param in "$@"
@@ -95,7 +97,7 @@ do
       test
       ;;
     init)
-      init
+      [ "$INIT_DONE" = "true" ] || init
       ;;
     *)
       echo "Invalid argument : $param"

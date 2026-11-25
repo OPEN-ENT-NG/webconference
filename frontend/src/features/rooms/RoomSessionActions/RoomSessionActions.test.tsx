@@ -26,10 +26,19 @@ const renderPage = async (roomName: string) => {
   return { user, details: screen.getByRole('region', { name: roomName }) };
 };
 
+type FakeJoinWindow = {
+  opener: unknown;
+  location: { href: string };
+  close: () => void;
+};
+
 const openWindow = vi.spyOn(window, 'open');
+let joinWindow: FakeJoinWindow;
 
 beforeEach(() => {
-  openWindow.mockReset().mockReturnValue(null);
+  joinWindow = { opener: null, location: { href: '' }, close: vi.fn() };
+  // The double only implements what the join flow uses of a window.
+  openWindow.mockReset().mockReturnValue(joinWindow as unknown as Window);
 });
 
 afterAll(() => {
@@ -46,15 +55,13 @@ describe('starting or joining a session', () => {
     );
 
     await vi.waitFor(() =>
-      expect(openWindow).toHaveBeenCalledWith(
-        '/webconference/rooms/room-2/join',
-      ),
+      expect(joinWindow.location.href).toBe('/webconference/rooms/room-2/join'),
     );
     expect(
       await within(details).findByText('Séance en cours'),
     ).toBeInTheDocument();
     expect(
-      within(details).getByText('Salle ouverte par fake.user · 1 session(s)'),
+      within(details).getByText('Salle ouverte par fake.user · 1 séance'),
     ).toBeInTheDocument();
     expect(
       within(details).getByRole('button', { name: 'Rejoindre' }),
@@ -81,8 +88,50 @@ describe('starting or joining a session', () => {
         'Une session est déjà en cours pour la salle que vous souhaitez ouvrir.',
       ),
     ).toBeInTheDocument();
-    expect(openWindow).not.toHaveBeenCalled();
+    expect(joinWindow.close).toHaveBeenCalled();
+    expect(joinWindow.location.href).toBe('');
     await vi.waitFor(() => expect(listCalls).toBe(2), { timeout: 2000 });
+  });
+
+  test('closes the session window when the room cannot be checked', async () => {
+    server.use(
+      http.get(
+        `${baseURL}/rooms/:id/running`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const { user, details } = await renderPage('Réunion parents-professeurs');
+
+    await user.click(
+      within(details).getByRole('button', { name: 'Démarrer la séance' }),
+    );
+
+    expect(
+      await screen.findByText(
+        "La séance n'a pas pu être démarrée. Veuillez réessayer.",
+      ),
+    ).toBeInTheDocument();
+    expect(joinWindow.close).toHaveBeenCalled();
+    expect(joinWindow.location.href).toBe('');
+  });
+
+  test('explains that the browser blocked the session window', async () => {
+    openWindow.mockReturnValue(null);
+    mockRunning(false);
+    const { user, details } = await renderPage('Réunion parents-professeurs');
+
+    await user.click(
+      within(details).getByRole('button', { name: 'Démarrer la séance' }),
+    );
+
+    expect(
+      await screen.findByText(
+        'Le navigateur a bloqué la fenêtre de la séance. Autorisez les fenêtres pour ce site, puis réessayez.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(details).getByText('Aucune séance en cours'),
+    ).toBeInTheDocument();
   });
 
   test('joins the running session without counting a new one', async () => {
@@ -94,13 +143,11 @@ describe('starting or joining a session', () => {
     );
 
     await vi.waitFor(() =>
-      expect(openWindow).toHaveBeenCalledWith(
-        '/webconference/rooms/room-1/join',
-      ),
+      expect(joinWindow.location.href).toBe('/webconference/rooms/room-1/join'),
     );
     expect(
       within(details).getByText(
-        "Salle d'attente activée · Salle ouverte par Fake User · 3 session(s)",
+        "Salle d'attente activée · Salle ouverte par Fake User · 3 séances",
       ),
     ).toBeInTheDocument();
   });

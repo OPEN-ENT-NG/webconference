@@ -10,12 +10,8 @@ import { useStartSession } from './useStartSession';
 
 export const RoomSessionActions = ({ room }: { room: Room }) => {
   const { t } = useTranslation('webconference');
-  const streaming = useRoomStreaming();
-  const { startSession, isStarting } = useStartSession({
-    // The meeting is created with the room's stream URL.
-    onJoined: ({ id, allow_streaming }) =>
-      streaming.setStreaming(id, allow_streaming),
-  });
+  const streaming = useRoomStreaming(room);
+  const { startSession, isStarting } = useStartSession();
   const { requestEnd, isChecking, meetingInfo, confirmEnd, cancelEnd } =
     useEndSession();
   const isActive = hasActiveSession(room);
@@ -37,9 +33,9 @@ export const RoomSessionActions = ({ room }: { room: Room }) => {
           variant="outline"
           isLoading={streaming.isToggling}
           disabled={streaming.isToggling}
-          onClick={() => streaming.toggleStreaming(room.id)}
+          onClick={streaming.toggleStreaming}
         >
-          {streaming.isStreaming(room.id)
+          {streaming.isStreaming
             ? t('webconference.room.streaming.stop')
             : t('webconference.room.streaming.start')}
         </Button>
