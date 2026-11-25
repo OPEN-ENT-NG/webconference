@@ -1,6 +1,7 @@
 import { ERROR_CODE } from '@edifice.io/client';
 import { EdificeClientProvider } from '@edifice.io/react';
 import {
+  MutationCache,
   QueryCache,
   QueryClient,
   QueryClientProvider,
@@ -8,15 +9,16 @@ import {
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { ReactNode } from 'react';
 
+const redirectWhenLoggedOut = (error: unknown) => {
+  // odeServices rejects with the response payload, not an Error instance.
+  if (typeof error === 'string' && error === ERROR_CODE.NOT_LOGGED_IN) {
+    window.location.replace('/auth/login');
+  }
+};
+
 export const queryClient = new QueryClient({
-  queryCache: new QueryCache({
-    onError: (error) => {
-      // odeServices rejects with the response payload, not an Error instance.
-      if (typeof error === 'string' && error === ERROR_CODE.NOT_LOGGED_IN) {
-        window.location.replace('/auth/login');
-      }
-    },
-  }),
+  queryCache: new QueryCache({ onError: redirectWhenLoggedOut }),
+  mutationCache: new MutationCache({ onError: redirectWhenLoggedOut }),
   defaultOptions: {
     queries: {
       retry: false,

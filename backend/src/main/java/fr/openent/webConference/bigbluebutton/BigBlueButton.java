@@ -45,6 +45,8 @@ public class BigBlueButton implements RoomProvider {
     private HttpClient httpClient;
 
     private static final Boolean END_NO_MODERATOR = true;
+    private static final int BBB_CONNECT_TIMEOUT_MS = 5000;
+    private static final int BBB_IDLE_TIMEOUT_SECONDS = 15;
     private static Integer DELAY_END = 2;
 
     public static BigBlueButton newInstance(final Vertx vertx, final String source, final String appAddress, final JsonObject BBBConf) {
@@ -80,10 +82,13 @@ public class BigBlueButton implements RoomProvider {
         this.host = host;
         try {
             URI uri = new URI(host);
+            // Public guest routes wait on BBB: a provider that stops answering must not hold them open.
             HttpClientOptions opts = new HttpClientOptions()
                     .setDefaultHost(host)
-                    .setDefaultPort("https".equals(uri.getScheme()) ? 433 : 80)
+                    .setDefaultPort("https".equals(uri.getScheme()) ? 443 : 80)
                     .setSsl("https".equals(uri.getScheme()))
+                    .setConnectTimeout(BBB_CONNECT_TIMEOUT_MS)
+                    .setIdleTimeout(BBB_IDLE_TIMEOUT_SECONDS)
                     .setKeepAlive(true)
                     .setVerifyHost(false)
                     .setTrustAll(true);

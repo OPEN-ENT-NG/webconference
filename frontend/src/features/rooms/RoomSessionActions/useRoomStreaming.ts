@@ -1,38 +1,33 @@
 import { useToast } from '@edifice.io/react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Room } from '~/models/room';
 import {
   useStartStream,
   useStopStream,
+  useUpdateCachedRoom,
 } from '~/services/queries/rooms.queries';
+import { hasActiveSession } from '~/utils/room';
 
-// The API exposes no stream status, so it is tracked from the user's own actions.
-export const useRoomStreaming = () => {
+export const useRoomStreaming = (room: Room) => {
   const { t } = useTranslation('webconference');
   const toast = useToast();
   const startStream = useStartStream();
   const stopStream = useStopStream();
-  const [streamingByRoom, setStreamingByRoom] = useState<
-    Record<string, boolean>
-  >({});
+  const updateCachedRoom = useUpdateCachedRoom();
 
-  const isStreaming = (roomId: string) => !!streamingByRoom[roomId];
+  const isStreaming = hasActiveSession(room) && !!room.streaming_active;
 
-  const setStreaming = (roomId: string, streaming: boolean) =>
-    setStreamingByRoom((previous) => ({ ...previous, [roomId]: streaming }));
-
-  const toggleStreaming = (roomId: string) => {
-    const streaming = isStreaming(roomId);
-    const mutation = streaming ? stopStream : startStream;
-    mutation.mutate(roomId, {
-      onSuccess: () => setStreaming(roomId, !streaming),
+  const toggleStreaming = () => {
+    const mutation = isStreaming ? stopStream : startStream;
+    mutation.mutate(room.id, {
+      onSuccess: () =>
+        updateCachedRoom(room.id, { streaming_active: !isStreaming }),
       onError: () => toast.error(t('webconference.room.streaming.error')),
     });
   };
 
   return {
     isStreaming,
-    setStreaming,
     toggleStreaming,
     isToggling: startStream.isPending || stopStream.isPending,
   };

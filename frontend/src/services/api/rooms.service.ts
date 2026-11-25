@@ -1,14 +1,13 @@
 import { ShareUrls, odeServices } from '@edifice.io/client';
 import {
-  CreateRoomPayload,
   Invitation,
   MeetingInfo,
   OpenedRoom,
   Right,
   Room,
+  RoomPayload,
   RoomRecord,
   ShareConfig,
-  UpdateRoomPayload,
 } from '~/models/room';
 
 // Status endpoints answer 204 with an empty body when the room has no active session.
@@ -23,13 +22,13 @@ const createRoomsService = (baseURL: string) => ({
     return odeServices.http().get<RoomRecord>(`${baseURL}/rooms/${roomId}`);
   },
 
-  createRoom(room: CreateRoomPayload) {
+  createRoom(room: RoomPayload) {
     return odeServices
       .http()
       .post<RoomRecord>(`${baseURL}/rooms/${room.guest_link_enabled}`, room);
   },
 
-  updateRoom(roomId: string, room: UpdateRoomPayload) {
+  updateRoom(roomId: string, room: RoomPayload) {
     return odeServices
       .http()
       .put<RoomRecord>(
@@ -102,15 +101,23 @@ const createRoomsService = (baseURL: string) => ({
     return odeServices.http().get<ShareConfig>(`${baseURL}/config/share`);
   },
 
-  // Joining goes through a server redirect to BigBlueButton, so it must be a navigation, not an XHR.
-  joinRoom(roomId: string) {
-    return window.open(`${baseURL}/rooms/${roomId}/join`);
+  // Opened right in the click handler: browsers block a window opened after an await.
+  openJoinWindow() {
+    const joinWindow = window.open('', '_blank');
+    // The meeting page must not be able to navigate the room list.
+    if (joinWindow) joinWindow.opener = null;
+    return joinWindow;
   },
 
-  // The waiting page already lives in the window opened by joinRoom. Replacing it keeps
+  // Joining goes through a server redirect to BigBlueButton, so it must be a navigation, not an XHR.
+  getJoinUrl(roomId: string) {
+    return `${baseURL}/rooms/${roomId}/join`;
+  },
+
+  // The waiting page already lives in the window opened to join. Replacing it keeps
   // the back button of the meeting from landing on a page that would join again.
   retryJoin(roomId: string) {
-    window.location.replace(`${baseURL}/rooms/${roomId}/join`);
+    window.location.replace(roomsService.getJoinUrl(roomId));
   },
 
   async isJoinable(roomId: string): Promise<boolean> {

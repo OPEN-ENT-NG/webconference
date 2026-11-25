@@ -49,7 +49,6 @@
   "webconference.invitation.success": "Votre invitation a bien été envoyée !",
   "webconference.invitation.title": "Envoyer une invitation",
   "webconference.manager": "Gestion",
-  "webconference.opened.by": "Salle ouverte par",
   "webconference.opened.rooms": "Salle(s) ouverte(s)",
   "webconference.public.link": "Lien public : ",
   "webconference.public.link.explanation": "En utilisant le lien public, les utilisateurs pourront accéder directement à la salle sans avoir à se connecter à l'ENT au préalable.",
@@ -96,7 +95,6 @@
   "webconference.session.start": "Démarrer la séance",
   "webconference.session.start.error": "La séance n'a pas pu être démarrée. Veuillez réessayer.",
   "webconference.send": "Envoyer",
-  "webconference.sessions": "session(s)",
   "webconference.share": "Partager",
   "webconference.structure": "Établissement",
   "webconference.title": "Visio-conférence",
@@ -132,5 +130,13 @@
   "webconference.opened.rooms.error": "Les salles ouvertes de votre établissement n'ont pas pu être chargées.",
   "webconference.write-message.to": "Envoyer un message à {0}",
   "webconference.write-message": "Envoyer un message",
-  "webconferences.room.create": "Créer une salle"
+  "webconferences.room.create": "Créer une salle",
+  "webconference.opened.by.user": "Salle ouverte par [[name]]",
+  "webconference.sessions.count_one": "[[count]] séance",
+  "webconference.sessions.count_other": "[[count]] séances",
+  "webconference.session.window.blocked": "Le navigateur a bloqué la fenêtre de la séance. Autorisez les fenêtres pour ce site, puis réessayez.",
+  "webconference.waiting.error": "L'ouverture de la salle n'a pas pu être vérifiée. Cliquez sur Actualiser pour réessayer.",
+  "webconference.room.name.required": "Saisissez le nom de la salle.",
+  "webconference.room.streaming.link.required": "Saisissez l'URL RTMP du streaming.",
+  "webconference.room.streaming.key.required": "Saisissez la clé de diffusion."
 }

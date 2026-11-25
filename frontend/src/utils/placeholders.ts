@@ -4,6 +4,7 @@ export const fillIndexedPlaceholders = (
   values: Array<string | number>,
 ) =>
   values.reduce<string>(
-    (result, value, index) => result.replace(`{${index}}`, String(value)),
+    // split/join replaces every occurrence and never reads "$&" in a value as a pattern.
+    (result, value, index) => result.split(`{${index}}`).join(String(value)),
     text,
   );

@@ -10,11 +10,12 @@ import {
 } from '~/services/queries/rooms.queries';
 import { hasActiveSession } from '~/utils/room';
 
-export const useStartSession = ({
-  onJoined,
-}: {
-  onJoined: (room: Room) => void;
-}) => {
+type StartSessionVariables = {
+  room: Room;
+  joinWindow: Window;
+};
+
+export const useStartSession = () => {
   const { t } = useTranslation('webconference');
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -23,30 +24,43 @@ export const useStartSession = ({
   const refetchRoomsLater = useRefetchRoomsLater();
 
   const { mutate, isPending } = useMutation({
-    mutationFn: async (room: Room) => {
+    mutationFn: async ({ room, joinWindow }: StartSessionVariables) => {
       const isRunning = await queryClient.fetchQuery(
         roomQueryOptions.running(room.id),
       );
       // Someone else opened the room since the list was loaded.
       if (isRunning && !hasActiveSession(room)) {
+        joinWindow.close();
         toast.info(t('webconference.room.join.opened'));
         refetchRoomsLater();
         return;
       }
 
-      roomsService.joinRoom(room.id);
+      joinWindow.location.href = roomsService.getJoinUrl(room.id);
       // Without a running meeting, the join route opens a new session led by this user.
       if (!isRunning) {
         updateCachedRoom(room.id, {
           active_session: room.active_session ?? '',
           opener: user?.username ?? null,
           sessions: room.sessions + 1,
+          streaming_active: room.allow_streaming,
         });
       }
-      onJoined(room);
     },
-    onError: () => toast.error(t('webconference.session.start.error')),
+    onError: (_error, { joinWindow }) => {
+      joinWindow.close();
+      toast.error(t('webconference.session.start.error'));
+    },
   });
 
-  return { startSession: mutate, isStarting: isPending };
+  const startSession = (room: Room) => {
+    const joinWindow = roomsService.openJoinWindow();
+    if (!joinWindow) {
+      toast.error(t('webconference.session.window.blocked'));
+      return;
+    }
+    mutate({ room, joinWindow });
+  };
+
+  return { startSession, isStarting: isPending };
 };

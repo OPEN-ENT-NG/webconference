@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { Invitation, Room, UpdateRoomPayload } from '~/models/room';
+import { Invitation, Room, RoomPayload } from '~/models/room';
 import { roomsService } from '~/services/api/rooms.service';
 
 // Each status call queries the BigBlueButton server: fetched on demand only, never in the background.
@@ -66,7 +66,9 @@ export const roomQueryOptions = {
       queryKey: [...roomQueryOptions.base, roomId, 'joinable'] as const,
       queryFn: () => roomsService.isJoinable(roomId),
       ...LIVE_STATUS_OPTIONS,
-      refetchInterval: JOIN_POLL_DELAY_MS,
+      // After a failure the page asks the user to retry instead of polling a failing server.
+      refetchInterval: (query) =>
+        query.state.status === 'error' ? false : JOIN_POLL_DELAY_MS,
       refetchIntervalInBackground: true,
     }),
   structureOpenedRooms: (roomId: string) =>
@@ -104,10 +106,13 @@ export const useGetJoinable = (roomId: string) =>
 export const useGetStructureOpenedRooms = (roomId: string) =>
   useQuery(roomQueryOptions.structureOpenedRooms(roomId));
 
+// Only the list changes: the rights and the per-room statuses would re-query the server for nothing.
 const useInvalidateRooms = () => {
   const queryClient = useQueryClient();
   return () =>
-    queryClient.invalidateQueries({ queryKey: roomQueryOptions.base });
+    queryClient.invalidateQueries({
+      queryKey: roomQueryOptions.list().queryKey,
+    });
 };
 
 export const useCreateRoom = () => {
@@ -121,13 +126,8 @@ export const useCreateRoom = () => {
 export const useUpdateRoom = () => {
   const invalidateRooms = useInvalidateRooms();
   return useMutation({
-    mutationFn: ({
-      roomId,
-      room,
-    }: {
-      roomId: string;
-      room: UpdateRoomPayload;
-    }) => roomsService.updateRoom(roomId, room),
+    mutationFn: ({ roomId, room }: { roomId: string; room: RoomPayload }) =>
+      roomsService.updateRoom(roomId, room),
     onSuccess: invalidateRooms,
   });
 };

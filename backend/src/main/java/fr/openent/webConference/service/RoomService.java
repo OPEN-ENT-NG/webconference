@@ -13,9 +13,12 @@ public interface RoomService {
 
     void get(String id, Handler<Either<String, JsonObject>> handler);
 
-    void create(String referer, JsonObject room, UserInfos user, Handler<Either<String, JsonObject>> handler);
+    void create(String referer, JsonObject room, UserInfos user, boolean guestLinkEnabled, Handler<Either<String, JsonObject>> handler);
 
     void update(String id, JsonObject room, Handler<Either<String, JsonObject>> handler);
+
+    /** Updates the fields a manager edits, leaving the session state (collab, opener) to the server. */
+    void updateSettings(String id, JsonObject room, Handler<Either<String, JsonObject>> handler);
 
     void delete(String id, Handler<Either<String, JsonObject>> handler);
 

@@ -28,6 +28,16 @@ public class GuestLinkHelperTest {
     }
 
     @Test
+    public void bidirectionalMarksAreRemoved() {
+        assertEquals("Jean Dupont", GuestLinkHelper.sanitizeName("Jean‮ Dupont⁦‏"));
+    }
+
+    @Test
+    public void generatedTokenIsValid() {
+        assertTrue(GuestLinkHelper.isValidToken(GuestLinkHelper.generateToken()));
+    }
+
+    @Test
     public void emptyOrBlankNameIsRefused() {
         assertNull(GuestLinkHelper.sanitizeName(null));
         assertNull(GuestLinkHelper.sanitizeName(""));

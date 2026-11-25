@@ -55,6 +55,28 @@ describe('WaitingPage', () => {
     expect(retryJoin).toHaveBeenCalledWith('room-1');
   });
 
+  test('stops polling and offers to retry when the room cannot be checked', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let statusCalls = 0;
+    server.use(
+      http.get(`${baseURL}/rooms/:id/join/status`, () => {
+        statusCalls += 1;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    renderWaitingPage();
+
+    expect(
+      await screen.findByText(
+        "L'ouverture de la salle n'a pas pu être vérifiée. Cliquez sur Actualiser pour réessayer.",
+      ),
+    ).toBeInTheDocument();
+    await vi.advanceTimersByTimeAsync(JOIN_POLL_DELAY_MS * 2);
+
+    expect(statusCalls).toBe(1);
+    expect(retryJoin).not.toHaveBeenCalled();
+  });
+
   test('joins the room as soon as its session opens', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let statusCalls = 0;

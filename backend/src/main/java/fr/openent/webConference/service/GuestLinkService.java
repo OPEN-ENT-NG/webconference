@@ -8,7 +8,8 @@ import java.util.List;
 import java.util.Map;
 
 public interface GuestLinkService {
-    Future<Void> bindToSession(String roomId, String sessionId);
+    /** Binds the link to a session created with the waiting room; resolves to false when nothing was bound. */
+    Future<Boolean> bindToSession(String roomId, String sessionId);
 
     Future<Boolean> bindToRunningSession(JsonObject room, RoomProvider provider);
 

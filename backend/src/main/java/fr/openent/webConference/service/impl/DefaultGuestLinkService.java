@@ -13,32 +13,38 @@ import io.vertx.core.json.JsonObject;
 import org.entcore.common.sql.Sql;
 import org.entcore.common.sql.SqlResult;
 
-import java.security.SecureRandom;
+import static fr.openent.webConference.helper.GuestLinkHelper.generateToken;
+
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 public class DefaultGuestLinkService implements GuestLinkService {
-    private static final int TOKEN_BYTES = 32;
-    private static final SecureRandom RANDOM = new SecureRandom();
-
-    private static String generateToken() {
-        byte[] bytes = new byte[TOKEN_BYTES];
-        RANDOM.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
+    private static final String LINK_COLUMNS = "id, active_session, guest_link_enabled, guest_token, guest_session";
 
     @Override
-    public Future<Void> bindToSession(String roomId, String sessionId) {
+    public Future<Boolean> bindToSession(String roomId, String sessionId) {
+        // BBB fixes the guest policy when it creates the meeting: only a session created with the
+        // waiting room makes guests wait for a moderator.
         // A link still bound to an older session missed its renewal: it must not open the new session.
         String query = "UPDATE " + WebConference.ROOM_TABLE +
                 " SET guest_token = CASE WHEN guest_session IS NULL OR guest_session = ? THEN guest_token ELSE ? END," +
                 " guest_session = ?" +
-                " WHERE id = ? AND guest_link_enabled = TRUE AND guest_token IS NOT NULL;";
-        JsonArray params = new JsonArray().add(sessionId).add(generateToken()).add(sessionId).add(roomId);
-        return executeUpdate(query, params);
+                " WHERE id = ? AND guest_link_enabled = TRUE AND guest_token IS NOT NULL" +
+                " AND EXISTS (SELECT 1 FROM " + WebConference.SESSION_TABLE + " WHERE id = ? AND waiting_room = TRUE)" +
+                " RETURNING id;";
+        JsonArray params = new JsonArray().add(sessionId).add(generateToken()).add(sessionId).add(roomId).add(sessionId);
+
+        Promise<Boolean> promise = Promise.promise();
+        Sql.getInstance().prepared(query, params, SqlResult.validResultHandler(result -> {
+            if (result.isLeft()) {
+                promise.fail(result.left().getValue());
+            } else {
+                promise.complete(!result.right().getValue().isEmpty());
+            }
+        }));
+        return promise.future();
     }
 
     @Override
@@ -47,10 +53,11 @@ public class DefaultGuestLinkService implements GuestLinkService {
         if (!room.getBoolean(Field.GUEST_LINK_ENABLED, false) || room.getString(Field.GUEST_SESSION) != null || activeSession == null) {
             return Future.succeededFuture(false);
         }
+        // A session nobody joined yet is still the one guests will join.
         return provider.getMeetingStatus(activeSession)
-                .compose(status -> status == MeetingStatus.RUNNING
-                        ? bindToSession(room.getString("id"), activeSession).map(true)
-                        : Future.succeededFuture(false));
+                .compose(status -> status == MeetingStatus.ENDED
+                        ? Future.succeededFuture(false)
+                        : bindToSession(room.getString("id"), activeSession));
     }
 
     @Override
@@ -114,8 +121,8 @@ public class DefaultGuestLinkService implements GuestLinkService {
     @Override
     public Future<JsonObject> setEnabled(String roomId, boolean enabled) {
         String query = enabled
-                ? "UPDATE " + WebConference.ROOM_TABLE + " SET guest_link_enabled = TRUE, guest_token = COALESCE(guest_token, ?) WHERE id = ? RETURNING *;"
-                : "UPDATE " + WebConference.ROOM_TABLE + " SET guest_link_enabled = FALSE, guest_token = NULL, guest_session = NULL WHERE id = ? RETURNING *;";
+                ? "UPDATE " + WebConference.ROOM_TABLE + " SET guest_link_enabled = TRUE, guest_token = COALESCE(guest_token, ?) WHERE id = ? RETURNING " + LINK_COLUMNS + ";"
+                : "UPDATE " + WebConference.ROOM_TABLE + " SET guest_link_enabled = FALSE, guest_token = NULL, guest_session = NULL WHERE id = ? RETURNING " + LINK_COLUMNS + ";";
         JsonArray params = enabled ? new JsonArray().add(generateToken()).add(roomId) : new JsonArray().add(roomId);
 
         Promise<JsonObject> promise = Promise.promise();

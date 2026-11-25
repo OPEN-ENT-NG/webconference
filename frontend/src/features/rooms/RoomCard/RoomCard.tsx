@@ -1,10 +1,5 @@
-import { Card, Tooltip } from '@edifice.io/react';
-import {
-  IconHourglass,
-  IconRecord,
-  IconUsers,
-  IconVideo,
-} from '@edifice.io/react/icons';
+import { AppIcon, Card, Tooltip } from '@edifice.io/react';
+import { IconHourglass, IconRecord, IconUsers } from '@edifice.io/react/icons';
 import { ComponentType, SVGProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Room } from '~/models/room';
@@ -56,9 +51,12 @@ export const RoomCard = ({
     >
       <Card.Body space="16">
         <div className="position-relative flex-shrink-0">
-          <div className="d-flex rounded-3 p-12 bg-light-visioconf color-app-visioconf">
-            <IconVideo width={24} height={24} aria-hidden="true" />
-          </div>
+          <AppIcon
+            app="visioconf"
+            iconFit="ratio"
+            size="48"
+            variant="rounded"
+          />
           {hasActiveSession(room) && (
             <span className="position-absolute top-0 start-100 translate-middle p-4 bg-success border border-white rounded-circle">
               <span className="visually-hidden">

@@ -7,7 +7,6 @@ do
 case $i in
   --no-docker*)
   NO_DOCKER="true"
-  shift
   ;;
   *)
   ;;
@@ -107,6 +106,8 @@ do
       ;;
     cleanDependencies)
       cleanDependencies
+      ;;
+    --no-docker*)
       ;;
     *)
       echo "Invalid argument : $param"

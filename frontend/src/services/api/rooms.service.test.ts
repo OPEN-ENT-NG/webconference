@@ -7,7 +7,7 @@ import {
   mockRooms,
 } from '~/mocks/rooms';
 import { server } from '~/mocks/server';
-import { CreateRoomPayload, Invitation } from '~/models/room';
+import { RoomPayload, Invitation } from '~/models/room';
 import { baseURL, roomsService } from './rooms.service';
 
 const requests: Request[] = [];
@@ -24,7 +24,7 @@ const lastRequest = () => {
   };
 };
 
-const roomPayload: CreateRoomPayload = {
+const roomPayload: RoomPayload = {
   name: 'Conseil de classe',
   structure: 'd4c3b2a1',
   allow_waiting_room: true,
@@ -216,13 +216,21 @@ describe('roomsService mutations', () => {
 });
 
 describe('roomsService join', () => {
-  test('opens the join route in a new window', () => {
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+  test('opens a blank window that cannot reach back to the room list', () => {
+    const joinWindow = { opener: window } as unknown as Window;
+    const open = vi.spyOn(window, 'open').mockReturnValue(joinWindow);
 
-    roomsService.joinRoom('room-1');
+    expect(roomsService.openJoinWindow()).toBe(joinWindow);
 
-    expect(open).toHaveBeenCalledWith('/webconference/rooms/room-1/join');
+    expect(open).toHaveBeenCalledWith('', '_blank');
+    expect(joinWindow.opener).toBeNull();
     open.mockRestore();
+  });
+
+  test('builds the join route of a room', () => {
+    expect(roomsService.getJoinUrl('room-1')).toBe(
+      '/webconference/rooms/room-1/join',
+    );
   });
 });
 

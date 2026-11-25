@@ -75,15 +75,22 @@ describe('RoomFormModal', () => {
     ).not.toBeChecked();
     expect(nameInput).toHaveAttribute('maxlength', '50');
     expect(within(dialog).getByText('0 / 50')).toBeInTheDocument();
-    expect(submitButton).toBeDisabled();
+    expect(submitButton).toBeEnabled();
   });
 
   test('creates the room once named', async () => {
     const requests = recordRoomRequests();
-    const { user, onClose, nameInput, submitButton } = await renderForm();
+    const { user, dialog, onClose, nameInput, submitButton } =
+      await renderForm();
 
     await user.type(nameInput, '  ');
-    expect(submitButton).toBeDisabled();
+    await user.click(submitButton);
+    expect(
+      await within(dialog).findByText('Saisissez le nom de la salle.'),
+    ).toBeInTheDocument();
+    expect(nameInput).toHaveAttribute('aria-invalid', 'true');
+    expect(requests).toEqual([]);
+
     await user.type(nameInput, 'Atelier');
     await user.click(submitButton);
 
@@ -105,6 +112,24 @@ describe('RoomFormModal', () => {
     ]);
   });
 
+  test('explains that the room could not be created and keeps the form open', async () => {
+    server.use(
+      http.post(
+        `${baseURL}/rooms/:isPublic`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const { user, onClose, nameInput, submitButton } = await renderForm();
+
+    await user.type(nameInput, 'Atelier');
+    await user.click(submitButton);
+
+    expect(
+      await screen.findByText("La salle n'a pas pu être créée."),
+    ).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   test('hides the guest link option when public links are not allowed', async () => {
     server.use(
       http.get(`${baseURL}/allowsPublic`, () =>
@@ -121,7 +146,9 @@ describe('RoomFormModal', () => {
   });
 
   test('requires the streaming link and key when streaming is enabled', async () => {
-    const { user, dialog, nameInput, submitButton } = await renderForm();
+    const requests = recordRoomRequests();
+    const { user, dialog, onClose, nameInput, submitButton } =
+      await renderForm();
 
     await user.type(nameInput, 'Atelier');
     await user.click(
@@ -129,16 +156,44 @@ describe('RoomFormModal', () => {
         name: 'Activer le streaming de la salle',
       }),
     );
-    expect(submitButton).toBeDisabled();
+    await user.click(submitButton);
+
+    expect(
+      await within(dialog).findByText("Saisissez l'URL RTMP du streaming."),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('Saisissez la clé de diffusion.'),
+    ).toBeInTheDocument();
+    expect(requests).toEqual([]);
 
     await user.type(
       within(dialog).getByLabelText(/URL RTMP/),
       'rtmp://peertube.example/live',
     );
-    expect(submitButton).toBeDisabled();
     await user.type(within(dialog).getByLabelText(/Clé de diffusion/), 'key');
+    await user.click(submitButton);
 
-    expect(submitButton).toBeEnabled();
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  test('saves a streamed room for a manager without the streaming right', async () => {
+    mockUserInfoResponse({ authorizedActions: [] });
+    const requests = recordRoomRequests();
+    const { user, onClose, submitButton } = await renderForm({
+      ...mockRooms[0],
+      allow_streaming: true,
+      streaming_link: 'rtmp://peertube.example/live',
+      streaming_key: 'key',
+    });
+
+    await user.click(submitButton);
+
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(requests[0].body).toMatchObject({
+      allow_streaming: true,
+      streaming_link: 'rtmp://peertube.example/live',
+      streaming_key: 'key',
+    });
   });
 
   test('refuses a streaming link outside the allowed platforms', async () => {
@@ -166,7 +221,20 @@ describe('RoomFormModal', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  test('updates an existing room with its moderation state', async () => {
+  test('keeps an edited room without structure out of any structure', async () => {
+    const requests = recordRoomRequests();
+    const { user, onClose, submitButton } = await renderForm({
+      ...mockRooms[0],
+      structure: null,
+    });
+
+    await user.click(submitButton);
+
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(requests[0].body).toMatchObject({ structure: null });
+  });
+
+  test('updates an existing room without sending its session state', async () => {
     const requests = recordRoomRequests();
     const { user, onClose, nameInput, submitButton } = await renderForm(
       mockRooms[0],
@@ -185,11 +253,11 @@ describe('RoomFormModal', () => {
         body: expect.objectContaining({
           name: 'Conseil de classe 3e',
           guest_link_enabled: true,
-          collab: false,
-          opener: 'Fake User',
         }),
       },
     ]);
+    expect(requests[0].body).not.toHaveProperty('collab');
+    expect(requests[0].body).not.toHaveProperty('opener');
   });
 
   test('lets the user pick the structure when he has several', async () => {
