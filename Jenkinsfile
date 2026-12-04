@@ -15,7 +15,7 @@ pipeline {
       stage('Frontend') {
         steps {
           dir('frontend') {
-            sh './build.sh clean init build'
+            sh './build.sh clean init test build'
           }
         }
       }
@@ -27,7 +27,7 @@ pipeline {
             sh 'cp -R ../frontend/dist/* ./src/main/resources/'
             sh 'rm -f ./src/main/resources/package.json'
             sh 'mv ./src/main/resources/*.html ./src/main/resources/view'
-            sh './build.sh init clean install publish'
+            sh './build.sh init clean test install publish'
             sh 'rm -rf ../frontend/dist'
           }
         }
