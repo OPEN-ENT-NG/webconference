@@ -140,8 +140,15 @@ public class StreamControllerTest {
         createStreaming().onComplete(ctx.asyncAssertSuccess(reply -> ctx.assertEquals(500, reply.status())));
     }
 
-    @Ignore("BUG: StreamController.createStreaming reads roomEvent.right().getValue() without checking for a failure: "
-            + "when the room cannot be read, a NullPointerException is thrown and the request never gets an answer")
+    @Test
+    public void requestWithoutSessionIsRefused(TestContext ctx) {
+        server.call(controller::createStreaming).method(HttpMethod.POST).param("id", "room-1").session(null).send()
+                .onComplete(ctx.asyncAssertSuccess(reply -> {
+                    ctx.assertEquals(401, reply.status());
+                    verify(roomService, never()).get(anyString(), any());
+                }));
+    }
+
     @Test
     public void roomLookupFailureAnswersAnError(TestContext ctx) {
         doAnswer(callbackLater(vertx, left("database down"))).when(roomService).get(eq("room-1"), any());

@@ -345,6 +345,20 @@ public class RoomControllerSettingsTest extends RoomControllerTestBase {
     }
 
     @Test
+    public void roomSavedWithAnOlderStreamCanStillBeRenamed(TestContext ctx) {
+        usePlatformWithoutPublicLinks();
+        settingsAreSavedAs(savedRoom());
+        JsonObject saved = new JsonObject().put("id", "room-1").put("structure", "structure-1")
+                .put("allow_streaming", true).put("streaming_link", "rtmp://stream.example.com/live").put("streaming_key", "old key");
+        doAnswer(later(right(saved))).when(roomService).get(eq("room-1"), any());
+
+        update("false", saved.copy().put("name", "Renamed")).onComplete(ctx.asyncAssertSuccess(reply -> {
+            ctx.assertEquals(200, reply.status());
+            verify(roomService).updateSettings(eq("room-1"), any(), any());
+        }));
+    }
+
+    @Test
     public void managerOfAnotherStructureKeepsTheStructureOfTheRoom(TestContext ctx) {
         usePlatformWithoutPublicLinks();
         settingsAreSavedAs(savedRoom());

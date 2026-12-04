@@ -312,7 +312,7 @@ public class RoomController extends ControllerHelper {
                 handler.handle(current);
                 return;
             }
-            String invalidSetting = RoomSettingsValidator.validate(room, user, current.right().getValue().getString(Field.STRUCTURE));
+            String invalidSetting = RoomSettingsValidator.validate(room, user, current.right().getValue());
             if (invalidSetting != null) {
                 log.error("[WebConference@RoomController::update] Invalid settings for room " + id + ": " + invalidSetting);
                 handler.handle(new Either.Left<>(invalidSetting));
@@ -371,6 +371,21 @@ public class RoomController extends ControllerHelper {
         roomService.delete(id, defaultResponseHandler(request));
     }
 
+    // Stream settings saved before the stream rules are checked again here: BigBlueButton would push the
+    // meeting to that address, so a room that does not meet them starts without streaming.
+    private String streamUrl(JsonObject room) {
+        if (!Boolean.TRUE.equals(room.getBoolean(Field.ALLOW_STREAMING))) {
+            return null;
+        }
+        String link = room.getString(Field.STREAMING_LINK);
+        String key = room.getString(Field.STREAMING_KEY);
+        if (!RoomSettingsValidator.isAllowedStream(link, key)) {
+            log.warn("[WebConference@joinAsModerator] Room " + room.getString("id") + " starts without streaming: its stream settings are not allowed");
+            return null;
+        }
+        return link + "/" + key;
+    }
+
     private void joinAsModerator(JsonObject room, UserInfos user, String locale, final RoomProvider instance, Handler<Either<String, String>> handler) {
         if (room.getString("uai") == null && room.getString("structure") == null) {
             roomService.setStructure(room.getString("id"), user.getStructures().isEmpty() ? "" : user.getStructures().get(0), evt -> {
@@ -400,7 +415,7 @@ public class RoomController extends ControllerHelper {
             });
         } else {
             String sessionId = UUID.randomUUID().toString();
-            String urlStream = Boolean.TRUE.equals(room.getBoolean(Field.ALLOW_STREAMING)) ? room.getString(Field.STREAMING_LINK) + "/" + room.getString(Field.STREAMING_KEY) : null;
+            String urlStream = streamUrl(room);
             boolean waitingRoom = Boolean.TRUE.equals(room.getBoolean(Field.ALLOW_WAITING_ROOM)) || room.getBoolean(Field.GUEST_LINK_ENABLED, false);
             instance.create(room.getString("name"), sessionId, room.getString("id"), room.getString("moderator_pw"), room.getString("attendee_pw"), room.getString("uai", ""), locale, waitingRoom, urlStream, creationEvent -> {
                 if (creationEvent.isLeft()) {
