@@ -232,6 +232,20 @@ describe('roomsService join', () => {
       '/webconference/rooms/room-1/join',
     );
   });
+
+  test('joins again by replacing the current page with the join route', () => {
+    const replace = vi.fn();
+    // jsdom's location cannot be spied on: its methods are not configurable.
+    vi.stubGlobal('location', { replace });
+
+    try {
+      roomsService.retryJoin('room-1');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(replace).toHaveBeenCalledWith('/webconference/rooms/room-1/join');
+  });
 });
 
 describe('roomsService invitees', () => {

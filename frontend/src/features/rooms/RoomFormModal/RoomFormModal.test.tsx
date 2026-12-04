@@ -54,7 +54,7 @@ const renderForm = async (room?: (typeof mockRooms)[number]) => {
     dialog,
     nameInput: within(dialog).getByLabelText(/Nom de la salle/),
     submitButton: within(dialog).getByRole('button', {
-      name: room ? 'Modifier' : 'Créer',
+      name: room ? 'Modifier' : 'Créer la salle',
     }),
   };
 };
@@ -73,6 +73,7 @@ describe('RoomFormModal', () => {
         name: 'Autoriser les invités sans compte ENT (lien invité)',
       }),
     ).not.toBeChecked();
+    expect(nameInput).toHaveFocus();
     expect(nameInput).toHaveAttribute('maxlength', '50');
     expect(within(dialog).getByText('0 / 50')).toBeInTheDocument();
     expect(submitButton).toBeEnabled();
@@ -130,6 +131,18 @@ describe('RoomFormModal', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  test('creates a room outside any structure for a user attached to none', async () => {
+    mockUserInfoResponse({ structures: [], structureNames: [] });
+    const requests = recordRoomRequests();
+    const { user, onClose, nameInput, submitButton } = await renderForm();
+
+    await user.type(nameInput, 'Atelier');
+    await user.click(submitButton);
+
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(requests[0].body).toMatchObject({ structure: null });
+  });
+
   test('hides the guest link option when public links are not allowed', async () => {
     server.use(
       http.get(`${baseURL}/allowsPublic`, () =>
@@ -153,13 +166,13 @@ describe('RoomFormModal', () => {
     await user.type(nameInput, 'Atelier');
     await user.click(
       within(dialog).getByRole('checkbox', {
-        name: 'Activer le streaming de la salle',
+        name: 'Activer le streaming',
       }),
     );
     await user.click(submitButton);
 
     expect(
-      await within(dialog).findByText("Saisissez l'URL RTMP du streaming."),
+      await within(dialog).findByText('Saisissez le lien de diffusion.'),
     ).toBeInTheDocument();
     expect(
       within(dialog).getByText('Saisissez la clé de diffusion.'),
@@ -167,13 +180,36 @@ describe('RoomFormModal', () => {
     expect(requests).toEqual([]);
 
     await user.type(
-      within(dialog).getByLabelText(/URL RTMP/),
+      within(dialog).getByLabelText(/Lien de diffusion/),
       'rtmp://peertube.example/live',
     );
     await user.type(within(dialog).getByLabelText(/Clé de diffusion/), 'key');
     await user.click(submitButton);
 
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  test('masks the stream key until the user shows it', async () => {
+    const { user, dialog } = await renderForm();
+
+    await user.click(
+      within(dialog).getByRole('checkbox', { name: 'Activer le streaming' }),
+    );
+
+    const keyInput = within(dialog).getByLabelText(/Clé de diffusion/);
+    const toggle = within(dialog).getByRole('button', {
+      name: 'Afficher la clé de diffusion',
+      pressed: false,
+    });
+    expect(keyInput).toHaveAttribute('type', 'password');
+
+    await user.click(toggle);
+    expect(keyInput).toHaveAttribute('type', 'text');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(toggle);
+    expect(keyInput).toHaveAttribute('type', 'password');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('saves a streamed room for a manager without the streaming right', async () => {
@@ -204,18 +240,20 @@ describe('RoomFormModal', () => {
     await user.type(nameInput, 'Atelier');
     await user.click(
       within(dialog).getByRole('checkbox', {
-        name: 'Activer le streaming de la salle',
+        name: 'Activer le streaming',
       }),
     );
     await user.type(
-      within(dialog).getByLabelText(/URL RTMP/),
+      within(dialog).getByLabelText(/Lien de diffusion/),
       'rtmp://stream.example/live',
     );
     await user.type(within(dialog).getByLabelText(/Clé de diffusion/), 'key');
     await user.click(submitButton);
 
     expect(
-      await screen.findByText("Le lien RMTP saisi n'est pas un lien autorisé"),
+      await screen.findByText(
+        "Le lien de diffusion saisi n'est pas un lien autorisé.",
+      ),
     ).toBeInTheDocument();
     expect(requests).toEqual([]);
     expect(onClose).not.toHaveBeenCalled();
@@ -232,6 +270,24 @@ describe('RoomFormModal', () => {
 
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(requests[0].body).toMatchObject({ structure: null });
+  });
+
+  test('explains that the room could not be updated and keeps the form open', async () => {
+    server.use(
+      http.put(
+        `${baseURL}/rooms/:id/:isPublic`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const { user, onClose, submitButton } = await renderForm(mockRooms[0]);
+
+    await user.click(submitButton);
+
+    expect(
+      await screen.findByText("La salle n'a pas pu être modifiée."),
+    ).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   test('updates an existing room without sending its session state', async () => {
@@ -267,10 +323,35 @@ describe('RoomFormModal', () => {
     });
     const { dialog } = await renderForm();
 
-    expect(
-      await within(dialog).findByText('Établissement'),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByText('Fake School')).toBeInTheDocument();
+    const structureField = await within(dialog).findByRole('group', {
+      name: 'Établissement',
+    });
+    expect(within(structureField).getByRole('combobox')).toHaveTextContent(
+      'Fake School',
+    );
+  });
+
+  test('creates the room in the structure the user picks', async () => {
+    mockUserInfoResponse({
+      structures: ['d4c3b2a1', 'e5f6a7b8'],
+      structureNames: ['Fake School', 'Other School'],
+    });
+    const requests = recordRoomRequests();
+    const { user, dialog, onClose, nameInput, submitButton } =
+      await renderForm();
+
+    const structureField = await within(dialog).findByRole('group', {
+      name: 'Établissement',
+    });
+    await user.click(within(structureField).getByRole('combobox'));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Other School' }),
+    );
+    await user.type(nameInput, 'Atelier');
+    await user.click(submitButton);
+
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(requests[0].body).toMatchObject({ structure: 'e5f6a7b8' });
   });
 
   test('hides the streaming option without the streaming right', async () => {

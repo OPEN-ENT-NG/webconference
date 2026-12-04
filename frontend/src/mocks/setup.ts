@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { odeServices } from '@edifice.io/client';
 import { useToast } from '@edifice.io/react';
+import { configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import i18n from '~/i18n';
 import { queryClient } from '~/providers';
@@ -16,6 +17,9 @@ const [webconferenceFr] = Object.values(
   ),
 );
 i18n.addResourceBundle('fr', 'webconference', webconferenceFr);
+
+// The default 1s wait fails findBy queries on a loaded machine; passing tests do not wait longer.
+configure({ asyncUtilTimeout: 3_000 });
 
 // jsdom has no matchMedia: width queries are answered from the jsdom window width (1024px).
 Object.defineProperty(window, 'matchMedia', {

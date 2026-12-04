@@ -25,7 +25,7 @@ const WhenLoaded = ({ children }: { children: ReactNode }) => {
 };
 
 describe('CreateRoomButton', () => {
-  test('is offered to users who can create rooms and have some', async () => {
+  test('is offered to users who can create rooms', async () => {
     renderWithRooms(<CreateRoomButton />);
 
     expect(
@@ -33,14 +33,10 @@ describe('CreateRoomButton', () => {
     ).toBeInTheDocument();
   });
 
-  test.each([
-    ['without any room', [], mockUserInfo.authorizedActions],
-    ['without the create right', mockRooms, []],
-  ])('is hidden %s', async (_, rooms, authorizedActions) => {
+  test('is hidden without the create right', async () => {
     server.use(
-      http.get(`${baseURL}/rooms`, () => HttpResponse.json(rooms)),
       http.get('/auth/oauth2/userinfo', () =>
-        HttpResponse.json({ ...mockUserInfo, authorizedActions }),
+        HttpResponse.json({ ...mockUserInfo, authorizedActions: [] }),
       ),
     );
     renderWithRooms(
@@ -80,7 +76,9 @@ describe('CreateRoomButton', () => {
     );
     const dialog = screen.getByRole('dialog');
     await user.type(within(dialog).getByLabelText(/Nom de la salle/), 'Zoom');
-    await user.click(within(dialog).getByRole('button', { name: 'Créer' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Créer la salle' }),
+    );
 
     expect(
       await screen.findByRole('region', { name: 'Zoom' }),
