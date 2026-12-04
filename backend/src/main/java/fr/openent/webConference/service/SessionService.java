@@ -13,6 +13,6 @@ public interface SessionService {
     /** BBB tells nothing about the stream, so its state is the last one the module asked for. */
     Future<Void> setStreaming(String sessionId, boolean streaming);
 
-    /** The id and structure of the room a session belongs to, or null for an unknown session. */
+    /** The id and structure of the room an open session belongs to, or null for an unknown or ended session. */
     Future<JsonObject> getRoom(String sessionId);
 }

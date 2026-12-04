@@ -157,8 +157,26 @@ export function getRoomRightsOrFail(): RoomRight[] {
   return parseJson<RoomRight[]>(res) || [];
 }
 
-// The join route answers with redirects (to BBB or to the waiting page): they must not be followed.
+// Joining may open a session: a POST, answered with the address to open (BBB, waiting or error page).
 export function joinRoom(roomId: string): RefinedResponse<any> {
+  return http.post(`${webconfUrl}/rooms/${roomId}/join`, "{}", {
+    headers: getHeaders(),
+  });
+}
+
+// What an image or a link pointing at a room action sends: the platform checks no XSRF token on a GET.
+export function getRoomAction(
+  roomId: string,
+  action: string,
+): RefinedResponse<any> {
+  return http.get(`${webconfUrl}/rooms/${roomId}/${action}`, {
+    headers: getHeaders(),
+    redirects: 0,
+  });
+}
+
+// The link shared to join a room only redirects to the join page: the redirect must not be followed.
+export function openRoomLink(roomId: string): RefinedResponse<any> {
   return http.get(`${webconfUrl}/rooms/${roomId}/join`, {
     headers: getHeaders(),
     redirects: 0,
@@ -178,7 +196,7 @@ export function getStructureOpenedRooms(roomId: string): RefinedResponse<any> {
 }
 
 export function endSession(roomId: string): RefinedResponse<any> {
-  return http.get(`${webconfUrl}/rooms/${roomId}/end`, {
+  return http.post(`${webconfUrl}/rooms/${roomId}/end`, "{}", {
     headers: getHeaders(),
   });
 }
@@ -196,13 +214,13 @@ export function getMeetingInfo(roomId: string): RefinedResponse<any> {
 }
 
 export function startStream(roomId: string): RefinedResponse<any> {
-  return http.get(`${webconfUrl}/rooms/${roomId}/stream/start`, {
+  return http.post(`${webconfUrl}/rooms/${roomId}/stream/start`, "{}", {
     headers: getHeaders(),
   });
 }
 
 export function stopStream(roomId: string): RefinedResponse<any> {
-  return http.get(`${webconfUrl}/rooms/${roomId}/stream/stop`, {
+  return http.post(`${webconfUrl}/rooms/${roomId}/stream/stop`, "{}", {
     headers: getHeaders(),
   });
 }

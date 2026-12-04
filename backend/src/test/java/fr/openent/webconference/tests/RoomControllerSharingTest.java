@@ -19,6 +19,10 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
@@ -29,6 +33,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -55,6 +60,8 @@ public class RoomControllerSharingTest extends RoomControllerTestBase {
             vertx.runOnContext(next -> replyHandler.handle(answer));
             return eventBus;
         }).when(eventBus).request(eq(CONVERSATION), any(), any(Handler.class));
+        when(userService.filterVisibles(anyString(), any())).thenAnswer(invocation ->
+                Future.succeededFuture(new HashSet<>(invocation.<Collection<String>>getArgument(1))));
 
         validator = SchemaValidatorStub.acceptingAll(vertx);
         shareService = mock(ShareService.class);
@@ -78,7 +85,7 @@ public class RoomControllerSharingTest extends RoomControllerTestBase {
         return message;
     }
 
-    private Future<ControllerServer.Reply> invite(JsonArray invitees) {
+    private Future<ControllerServer.Reply> invite(Object invitees) {
         return call(controller::sendInvitation).method(HttpMethod.POST).param("id", "room-1")
                 .json(new JsonObject().put("subject", "Réunion").put("body", "Rejoignez la salle").put("invitees", invitees)).send();
     }
@@ -154,6 +161,69 @@ public class RoomControllerSharingTest extends RoomControllerTestBase {
         conversationAnswer = () -> Future.failedFuture("no handler for org.entcore.conversation");
 
         invite(invitees(3)).onComplete(ctx.asyncAssertSuccess(reply -> ctx.assertEquals(500, reply.status())));
+    }
+
+    @Test
+    public void inviteesAreTheUsersAndGroupsTheSenderCanSee(TestContext ctx) {
+        invite(new JsonArray().add("user-a").add("group-b").add("user-a")).onComplete(ctx.asyncAssertSuccess(reply -> {
+            ctx.assertEquals(200, reply.status());
+            verify(userService).filterVisibles(OWNER, new HashSet<>(Arrays.asList("user-a", "group-b")));
+        }));
+    }
+
+    @Test
+    public void invitationToSomeoneTheSenderCannotSeeIsRefused(TestContext ctx) {
+        doReturn(Future.succeededFuture(Collections.singleton("user-a"))).when(userService).filterVisibles(anyString(), any());
+
+        invite(new JsonArray().add("user-a").add("user-of-another-school")).onComplete(ctx.asyncAssertSuccess(reply -> {
+            ctx.assertEquals(403, reply.status());
+            ctx.assertTrue(sentMails.isEmpty());
+        }));
+    }
+
+    @Test
+    public void invitationIsNotSentWhileTheInviteesCannotBeChecked(TestContext ctx) {
+        doReturn(Future.failedFuture("communication down")).when(userService).filterVisibles(anyString(), any());
+
+        invite(invitees(3)).onComplete(ctx.asyncAssertSuccess(reply -> {
+            ctx.assertEquals(500, reply.status());
+            ctx.assertTrue(sentMails.isEmpty());
+        }));
+    }
+
+    @Test
+    public void invitationToMoreInviteesThanTheCapIsRefused(TestContext ctx) {
+        moduleConfig.put("invitation-max-invitees", 3);
+
+        invite(invitees(4)).onComplete(ctx.asyncAssertSuccess(reply -> {
+            ctx.assertEquals(400, reply.status());
+            ctx.assertEquals("webconference.invitation.error.too.many", reply.json().getString("error"));
+            verify(userService, never()).filterVisibles(anyString(), any());
+            ctx.assertTrue(sentMails.isEmpty());
+        }));
+    }
+
+    @Test
+    public void invitationTakesFiveHundredInviteesByDefault(TestContext ctx) {
+        invite(invitees(500)).compose(fiveHundred -> {
+            ctx.assertEquals(200, fiveHundred.status());
+            return invite(invitees(501));
+        }).onComplete(ctx.asyncAssertSuccess(fiveHundredAndOne -> ctx.assertEquals(400, fiveHundredAndOne.status())));
+    }
+
+    @Test
+    public void inviteesThatAreNotIdsAreRefused(TestContext ctx) {
+        invite(new JsonArray().add("user-a").add(42)).compose(number -> {
+            ctx.assertEquals(400, number.status());
+            return invite(new JsonArray().add("user-a").add(""));
+        }).compose(empty -> {
+            ctx.assertEquals(400, empty.status());
+            return invite("user-a");
+        }).onComplete(ctx.asyncAssertSuccess(notAList -> {
+            ctx.assertEquals(400, notAList.status());
+            verify(userService, never()).filterVisibles(anyString(), any());
+            ctx.assertTrue(sentMails.isEmpty());
+        }));
     }
 
     @Test

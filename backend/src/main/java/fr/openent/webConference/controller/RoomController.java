@@ -5,6 +5,7 @@ import fr.openent.webConference.bigbluebutton.ErrorCode;
 import fr.openent.webConference.core.constants.Field;
 import fr.openent.webConference.event.Event;
 import fr.openent.webConference.helper.RoomSettingsValidator;
+import fr.openent.webConference.helper.Uuids;
 import fr.openent.webConference.security.RoomFilter;
 import fr.openent.webConference.service.GuestLinkService;
 import fr.openent.webConference.service.RoomService;
@@ -47,6 +48,8 @@ import static org.entcore.common.http.response.DefaultResponseHandler.defaultRes
 public class RoomController extends ControllerHelper {
     static final String RESOURCE_NAME = "room";
     private static final String ROOM_MODULE = "WebConference-Room";
+    // Counts the ids sent: a group counts as one invitee, whatever its size.
+    private static final int DEFAULT_MAX_INVITEES = 500;
     private EventBus eb;
     private RoomService roomService;
     private SessionService sessionService = new DefaultSessionService();
@@ -491,9 +494,23 @@ public class RoomController extends ControllerHelper {
         }
     }
 
+    // The links already shared point here. Joining opens a session and sets its opener, so it only
+    // happens through the POST of the join page: a forged image or link cannot make a manager open the room.
     @Get("/rooms/:id/join")
     @SecuredAction(value = "", type = ActionType.AUTHENTICATED)
-    @ApiDoc("Join given room")
+    @ApiDoc("Open the page that joins the given room")
+    public void joinPage(HttpServerRequest request) {
+        String id = request.getParam("id");
+        if (!Uuids.isUuid(id)) {
+            notFound(request);
+            return;
+        }
+        redirect(request, pathPrefix + "/join/" + id);
+    }
+
+    @Post("/rooms/:id/join")
+    @SecuredAction(value = "", type = ActionType.AUTHENTICATED)
+    @ApiDoc("Join given room: answers the address to open, the meeting or a page of the join window")
     public void join(HttpServerRequest request) {
         String id = request.getParam("id");
         UserUtils.getUserInfos(eb, request, user -> roomService.get(id, event -> {
@@ -521,21 +538,18 @@ public class RoomController extends ControllerHelper {
                         if (code == null) {
                             renderError(request);
                         } else {
-                            redirect(request, joinPagePath(room.getString("id"), "error/" + code.code()));
+                            renderJoinUrl(request, joinPagePath(room.getString("id"), "error/" + code.code()));
                         }
                     } else {
                         String redirect = evt.right().getValue();
                         if (!"".equals(redirect)) {
-                            request.response().setStatusCode(302);
-                            request.response().putHeader("Location", evt.right().getValue());
-                            request.response().putHeader("Client-Server", instance.getSource());
-                            request.response().end();
+                            renderJoinUrl(request, redirect);
                             if (Boolean.TRUE.equals(config.getBoolean("enable-old-events", true))) {
                                 eventStore.createAndStoreEvent(Event.ROOM_ACCESS.name(), user);
                             }
                             eventStore.createAndStoreEvent(Event.ACCESS.name(), request, new JsonObject().put("override-module", ROOM_MODULE));
                         } else {
-                            redirect(request, joinPagePath(room.getString("id"), "waiting"));
+                            renderJoinUrl(request, joinPagePath(room.getString("id"), "waiting"));
                         }
                     }
                 };
@@ -579,6 +593,10 @@ public class RoomController extends ControllerHelper {
     // React pages of the join window: the room path prefix is kept for the JSON API.
     private String joinPagePath(String roomId, String page) {
         return pathPrefix + "/join/" + roomId + "/" + page;
+    }
+
+    private static void renderJoinUrl(HttpServerRequest request, String url) {
+        renderJson(request, new JsonObject().put("url", url));
     }
 
     // Waiting users have no share on the room: like the join route, any authenticated user may ask whether its session runs.
@@ -669,7 +687,7 @@ public class RoomController extends ControllerHelper {
         });
     }
 
-    @Get("/rooms/:id/end")
+    @Post("/rooms/:id/end")
     @SecuredAction(value = WebConference.CONTRIB_SHARING_RIGHT, type = ActionType.RESOURCE)
     @ResourceFilter(RoomFilter.class)
     @ApiDoc("Close meeting room")
@@ -835,27 +853,63 @@ public class RoomController extends ControllerHelper {
                 unauthorized(request);
                 return;
             }
-            JsonArray invitees = mail.getJsonArray("invitees", new JsonArray());
-            if (invitees.isEmpty()) {
+            Set<String> invitees = inviteeIds(mail.getValue("invitees"));
+            if (invitees == null || invitees.isEmpty()) {
                 badRequest(request);
                 return;
             }
-
-            String subject = XSSUtils.stripXSS(mail.getString("subject", ""));
-            String body = XSSUtils.stripXSS(mail.getString("body", ""));
-            List<Future<Void>> sends = new ArrayList<>();
-            for (JsonArray recipients : recipientBatches(invitees, config.getInteger("zimbra-max-recipients", 50))) {
-                sends.add(sendMail(user, subject, body, recipients));
+            if (invitees.size() > config.getInteger("invitation-max-invitees", DEFAULT_MAX_INVITEES)) {
+                badRequest(request, "webconference.invitation.error.too.many");
+                return;
             }
-            Future.all(sends).onComplete(sent -> {
-                if (sent.failed()) {
-                    log.error("[WebConference@sendInvitation] Failed to send the invitation of room " + request.getParam("id"), sent.cause());
+
+            // The messaging trusts the modules on its bus and sends to any id: the module checks, as the
+            // messaging does for its own mails, that the sender can see every invitee.
+            userService.filterVisibles(user.getUserId(), invitees).onComplete(visibles -> {
+                if (visibles.failed()) {
+                    log.error("[WebConference@sendInvitation] Failed to check the invitees of room " + request.getParam("id"), visibles.cause());
                     renderError(request);
                     return;
                 }
-                ok(request);
+                if (!visibles.result().containsAll(invitees)) {
+                    forbidden(request);
+                    return;
+                }
+                sendInvitationMails(request, user, mail, invitees);
             });
         }));
+    }
+
+    private void sendInvitationMails(HttpServerRequest request, UserInfos user, JsonObject mail, Set<String> invitees) {
+        String subject = XSSUtils.stripXSS(mail.getString("subject", ""));
+        String body = XSSUtils.stripXSS(mail.getString("body", ""));
+        List<Future<Void>> sends = new ArrayList<>();
+        for (JsonArray recipients : recipientBatches(invitees, config.getInteger("zimbra-max-recipients", 50))) {
+            sends.add(sendMail(user, subject, body, recipients));
+        }
+        Future.all(sends).onComplete(sent -> {
+            if (sent.failed()) {
+                log.error("[WebConference@sendInvitation] Failed to send the invitation of room " + request.getParam("id"), sent.cause());
+                renderError(request);
+                return;
+            }
+            ok(request);
+        });
+    }
+
+    // Null when the list holds anything but ids. An invitee listed twice, in two bookmarks say, gets one mail.
+    private static Set<String> inviteeIds(Object invitees) {
+        if (!(invitees instanceof JsonArray)) {
+            return null;
+        }
+        Set<String> ids = new LinkedHashSet<>();
+        for (Object id : (JsonArray) invitees) {
+            if (!(id instanceof String) || ((String) id).isEmpty()) {
+                return null;
+            }
+            ids.add((String) id);
+        }
+        return ids;
     }
 
     private Future<Void> sendMail(UserInfos user, String subject, String body, JsonArray recipients) {
@@ -884,14 +938,10 @@ public class RoomController extends ControllerHelper {
     }
 
     // The mail server caps the recipients of one message.
-    private static List<JsonArray> recipientBatches(JsonArray invitees, int batchSize) {
-        Set<String> uniqueIds = new LinkedHashSet<>();
-        for (int i = 0; i < invitees.size(); i++) {
-            uniqueIds.add(invitees.getString(i));
-        }
+    private static List<JsonArray> recipientBatches(Set<String> invitees, int batchSize) {
         List<JsonArray> batches = new ArrayList<>();
         JsonArray batch = new JsonArray();
-        for (String id : uniqueIds) {
+        for (String id : invitees) {
             batch.add(id);
             if (batch.size() == batchSize) {
                 batches.add(batch);
@@ -1045,7 +1095,7 @@ public class RoomController extends ControllerHelper {
 
     //Streaming API
 
-    @Get("/rooms/:id/stream/start")
+    @Post("/rooms/:id/stream/start")
     @ResourceFilter(RoomFilter.class)
     @SecuredAction(value = WebConference.CONTRIB_SHARING_RIGHT, type = ActionType.RESOURCE)
     @ApiDoc("Start stream by room id")
@@ -1084,7 +1134,7 @@ public class RoomController extends ControllerHelper {
         }));
     }
 
-    @Get("/rooms/:id/stream/stop")
+    @Post("/rooms/:id/stream/stop")
     @ResourceFilter(RoomFilter.class)
     @SecuredAction(value = WebConference.CONTRIB_SHARING_RIGHT, type = ActionType.RESOURCE)
     @ApiDoc("Stop stream by room id")
