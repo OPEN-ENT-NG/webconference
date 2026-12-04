@@ -13,9 +13,11 @@ import {
   endSession,
   getJoinStatus,
   getMeetingInfo,
+  getRoomAction,
   getRunning,
   getStructureOpenedRooms,
   joinRoom,
+  openRoomLink,
   parseJson,
   Room,
   startStream,
@@ -118,6 +120,27 @@ export function testSessions(data: InitData) {
     });
   });
 
+  describe("[Sessions] A link to a room or to its actions changes nothing by itself", () => {
+    login(actors.teacher);
+    const room = createStreamingRoom(data);
+    const link = openRoomLink(room.id);
+    check(link, {
+      "Link to the room should lead to its join page": (r) =>
+        r.status === 302 &&
+        ((r.headers["Location"] || "") as string).endsWith(
+          `/webconference/join/${room.id}`,
+        ),
+    });
+    for (const action of ["end", "stream/start", "stream/stop"]) {
+      check(getRoomAction(room.id, action), {
+        [`GET on ${action} should not be served`]: (r) => r.status === 404,
+      });
+    }
+    check(getRunning(room.id), {
+      "Links should not open a session": (r) => r.status === 204,
+    });
+  });
+
   describe("[Sessions] Opened rooms of the structure are listed to its members only", () => {
     login(actors.teacher);
     const room = createStreamingRoom(data);
@@ -208,8 +231,9 @@ export function testSessions(data: InitData) {
     check(joinRoom(room.id), {
       "Owner joining without video provider should get an error": (r) =>
         r.status === 500,
-      "Owner joining without video provider should not be redirected": (r) =>
-        !r.headers["Location"],
+      "Owner joining without video provider should get no address to open": (
+        r,
+      ) => !parseJson<{ url?: string }>(r)?.url,
     });
     check(startStream(room.id), {
       "Starting the stream without video provider should fail": (r) =>

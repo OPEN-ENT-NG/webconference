@@ -2,6 +2,7 @@ package fr.openent.webconference.tests;
 
 import fr.openent.webConference.tiers.MeetingStatus;
 import io.vertx.core.Future;
+import io.vertx.core.http.HttpMethod;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 import io.vertx.ext.unit.TestContext;
@@ -28,8 +29,9 @@ import static org.mockito.Mockito.when;
 /** Joining a room: its owner and the users it is shared with open the session, the others join it as attendees. */
 @RunWith(VertxUnitRunner.class)
 public class RoomControllerJoinTest extends RoomControllerTestBase {
-    private static final String ERROR_PAGE = "https://" + HOST + "/webconference/join/room-1/error/";
-    private static final String WAITING_PAGE = "https://" + HOST + "/webconference/join/room-1/waiting";
+    private static final String ERROR_PAGE = "/webconference/join/room-1/error/";
+    private static final String WAITING_PAGE = "/webconference/join/room-1/waiting";
+    private static final String ROOM_UUID = "0b3f6a52-7c1e-4d2a-9e8f-1a2b3c4d5e6f";
 
     private JsonObject room;
 
@@ -62,7 +64,13 @@ public class RoomControllerJoinTest extends RoomControllerTestBase {
     }
 
     private Future<ControllerServer.Reply> join(JsonObject session) {
-        return call(controller::join).uri("/webconference/rooms/room-1/join").param("id", "room-1").session(session).send();
+        return call(controller::join).method(HttpMethod.POST).uri("/webconference/rooms/room-1/join").param("id", "room-1")
+                .session(session).send();
+    }
+
+    // The address the join page opens: the meeting, or the waiting or error page of the join window.
+    private static String joinUrl(ControllerServer.Reply reply) {
+        return reply.json().getString("url");
     }
 
     private Future<ControllerServer.Reply> join() {
@@ -77,12 +85,30 @@ public class RoomControllerJoinTest extends RoomControllerTestBase {
     }
 
     @Test
+    public void linkToTheRoomOnlyLeadsToTheJoinPage(TestContext ctx) {
+        call(controller::joinPage).param("id", ROOM_UUID).send().onComplete(ctx.asyncAssertSuccess(reply -> {
+            ctx.assertEquals(302, reply.status());
+            ctx.assertEquals("https://" + HOST + "/webconference/join/" + ROOM_UUID, reply.header("Location"));
+            verify(roomService, never()).get(anyString(), any());
+            verify(provider, never()).create(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyString(),
+                    anyBoolean(), any(), any());
+        }));
+    }
+
+    @Test
+    public void linkToSomethingElseThanARoomIsNotFound(TestContext ctx) {
+        call(controller::joinPage).param("id", "..%2Frooms").send().onComplete(ctx.asyncAssertSuccess(reply -> {
+            ctx.assertEquals(404, reply.status());
+            ctx.assertNull(reply.header("Location"));
+        }));
+    }
+
+    @Test
     public void ownerOpeningTheRoomStartsANewSession(TestContext ctx) {
         join().onComplete(ctx.asyncAssertSuccess(reply -> {
             String sessionId = createdSessionId();
-            ctx.assertEquals(302, reply.status());
-            ctx.assertEquals(redirectUrl(sessionId, "mod-pw"), reply.header("Location"));
-            ctx.assertEquals(PROVIDER_SOURCE, reply.header("Client-Server"));
+            ctx.assertEquals(200, reply.status());
+            ctx.assertEquals(redirectUrl(sessionId, "mod-pw"), joinUrl(reply));
             verify(provider).create(eq("Maths"), eq(sessionId), eq("room-1"), eq("mod-pw"), eq("att-pw"), eq(""), eq("fr"),
                     eq(false), isNull(), any());
             verify(sessionService).create(eq(sessionId), eq("room-1"), eq("internal-1"), eq(false), eq(false), any());
@@ -100,7 +126,7 @@ public class RoomControllerJoinTest extends RoomControllerTestBase {
 
         join().onComplete(ctx.asyncAssertSuccess(reply -> {
             String sessionId = createdSessionId();
-            ctx.assertEquals(302, reply.status());
+            ctx.assertEquals(200, reply.status());
             verify(provider).create(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyString(),
                     eq(true), any(), any());
             verify(sessionService).create(eq(sessionId), anyString(), anyString(), eq(true), eq(false), any());
@@ -124,7 +150,7 @@ public class RoomControllerJoinTest extends RoomControllerTestBase {
         room.put("guest_link_enabled", true);
         when(guestLinkService.bindToSession(anyString(), anyString())).thenReturn(Future.failedFuture("database down"));
 
-        join().onComplete(ctx.asyncAssertSuccess(reply -> ctx.assertEquals(302, reply.status())));
+        join().onComplete(ctx.asyncAssertSuccess(reply -> ctx.assertEquals(200, reply.status())));
     }
 
     @Test
@@ -134,7 +160,7 @@ public class RoomControllerJoinTest extends RoomControllerTestBase {
                 .when(roomService).setStructure(eq("room-1"), eq("structure-1"), any());
 
         join().onComplete(ctx.asyncAssertSuccess(reply -> {
-            ctx.assertEquals(302, reply.status());
+            ctx.assertEquals(200, reply.status());
             verify(roomService).setStructure(eq("room-1"), eq("structure-1"), any());
         }));
     }
@@ -145,7 +171,7 @@ public class RoomControllerJoinTest extends RoomControllerTestBase {
         when(provider.getMeetingStatus("session-1")).thenReturn(Future.succeededFuture(MeetingStatus.NOT_RUNNING));
 
         join().onComplete(ctx.asyncAssertSuccess(reply -> {
-            ctx.assertEquals(redirectUrl("session-1", "mod-pw"), reply.header("Location"));
+            ctx.assertEquals(redirectUrl("session-1", "mod-pw"), joinUrl(reply));
             verify(provider, never()).create(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyString(),
                     anyBoolean(), any(), any());
         }));
@@ -157,7 +183,7 @@ public class RoomControllerJoinTest extends RoomControllerTestBase {
         when(provider.getMeetingStatus("session-1")).thenReturn(Future.succeededFuture(MeetingStatus.ENDED));
 
         join().onComplete(ctx.asyncAssertSuccess(reply ->
-                ctx.assertEquals(redirectUrl(createdSessionId(), "mod-pw"), reply.header("Location"))));
+                ctx.assertEquals(redirectUrl(createdSessionId(), "mod-pw"), joinUrl(reply))));
     }
 
     @Test
@@ -174,8 +200,8 @@ public class RoomControllerJoinTest extends RoomControllerTestBase {
                 .create(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyBoolean(), any(), any());
 
         join().onComplete(ctx.asyncAssertSuccess(reply -> {
-            ctx.assertEquals(302, reply.status());
-            ctx.assertEquals(ERROR_PAGE + "tooManySessionsPerStructure", reply.header("Location"));
+            ctx.assertEquals(200, reply.status());
+            ctx.assertEquals(ERROR_PAGE + "tooManySessionsPerStructure", joinUrl(reply));
             verify(sessionService, never()).create(anyString(), anyString(), anyString(), anyBoolean(), anyBoolean(), any());
         }));
     }
@@ -208,7 +234,7 @@ public class RoomControllerJoinTest extends RoomControllerTestBase {
     @Test
     public void userTheRoomIsSharedWithOpensItToo(TestContext ctx) {
         join(sessionOf("user-2")).onComplete(ctx.asyncAssertSuccess(reply ->
-                ctx.assertEquals(redirectUrl(createdSessionId(), "mod-pw"), reply.header("Location"))));
+                ctx.assertEquals(redirectUrl(createdSessionId(), "mod-pw"), joinUrl(reply))));
     }
 
     @Test
@@ -218,8 +244,8 @@ public class RoomControllerJoinTest extends RoomControllerTestBase {
         doAnswer(later(right("Redirection found."))).when(provider).join(eq(redirectUrl("session-1", "att-pw")), any());
 
         join(sessionOf("user-3")).onComplete(ctx.asyncAssertSuccess(reply -> {
-            ctx.assertEquals(302, reply.status());
-            ctx.assertEquals(redirectUrl("session-1", "att-pw"), reply.header("Location"));
+            ctx.assertEquals(200, reply.status());
+            ctx.assertEquals(redirectUrl("session-1", "att-pw"), joinUrl(reply));
             verify(provider).getRedirectURL("session-1", "User user-3", "att-pw");
         }));
     }
@@ -227,8 +253,8 @@ public class RoomControllerJoinTest extends RoomControllerTestBase {
     @Test
     public void attendeeWaitsWhileNoSessionIsOpen(TestContext ctx) {
         join(sessionOf("user-3")).onComplete(ctx.asyncAssertSuccess(reply -> {
-            ctx.assertEquals(302, reply.status());
-            ctx.assertEquals(WAITING_PAGE, reply.header("Location"));
+            ctx.assertEquals(200, reply.status());
+            ctx.assertEquals(WAITING_PAGE, joinUrl(reply));
             verify(provider, never()).create(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyString(),
                     anyBoolean(), any(), any());
         }));
@@ -240,7 +266,7 @@ public class RoomControllerJoinTest extends RoomControllerTestBase {
         doAnswer(later(right(false))).when(provider).isMeetingRunning(eq("session-1"), any());
 
         join(sessionOf("user-3")).onComplete(ctx.asyncAssertSuccess(reply ->
-                ctx.assertEquals(WAITING_PAGE, reply.header("Location"))));
+                ctx.assertEquals(WAITING_PAGE, joinUrl(reply))));
     }
 
     @Test
@@ -250,7 +276,7 @@ public class RoomControllerJoinTest extends RoomControllerTestBase {
         doAnswer(later(left("tooManyUsers"))).when(provider).join(anyString(), any());
 
         join(sessionOf("user-3")).onComplete(ctx.asyncAssertSuccess(reply ->
-                ctx.assertEquals(ERROR_PAGE + "tooManyUsers", reply.header("Location"))));
+                ctx.assertEquals(ERROR_PAGE + "tooManyUsers", joinUrl(reply))));
     }
 
     @Test

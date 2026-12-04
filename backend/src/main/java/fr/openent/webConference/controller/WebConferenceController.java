@@ -32,7 +32,15 @@ public class WebConferenceController extends ControllerHelper {
         eventStore.createAndStoreEvent(Event.ACCESS.name(), request);
     }
 
-    // The join route redirects there any user who may join a room, with or without the module workflow.
+    // The links to a room lead there, for any user who may join it, with or without the module workflow.
+    @Get("/join/:id")
+    @SecuredAction(value = "", type = ActionType.AUTHENTICATED)
+    @ApiDoc("Render the page that joins a room")
+    public void joinView(HttpServerRequest request) {
+        renderView(request, new JsonObject(), "index.html", null);
+    }
+
+    // The join route sends there any user who may join a room, with or without the module workflow.
     @Get("/join/:id/waiting")
     @SecuredAction(value = "", type = ActionType.AUTHENTICATED)
     @ApiDoc("Render the page shown while the room is not open yet")
