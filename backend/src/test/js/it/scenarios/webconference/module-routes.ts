@@ -202,8 +202,21 @@ export function testModuleRoutes(data: InitData) {
         () => http.get(`${webconfUrl}/rooms/rights/all`, anonymousParams()),
       ],
       [
-        "room join",
+        "room link",
         () => http.get(`${webconfUrl}/rooms/${roomId}/join`, anonymousParams()),
+      ],
+      [
+        "room join",
+        () =>
+          http.post(
+            `${webconfUrl}/rooms/${roomId}/join`,
+            "{}",
+            anonymousParams(),
+          ),
+      ],
+      [
+        "join page",
+        () => http.get(`${webconfUrl}/join/${roomId}`, anonymousParams()),
       ],
       [
         "join status",
@@ -248,6 +261,11 @@ export function testModuleRoutes(data: InitData) {
     check(postWebhook(meetingEndedEvent(unknownRoomId())), {
       "Webhook should answer 204 to the end of an unknown meeting": (r) =>
         r.status === 204,
+    });
+    check(postWebhook(meetingEndedEvent("not-a-session-of-the-module")), {
+      "Webhook should ignore the end of a meeting the module did not name": (
+        r,
+      ) => r.status === 204,
     });
     check(http.get(`${webconfUrl}/Webhook`, anonymousParams()), {
       "Webhook check route should answer without content": (r) =>

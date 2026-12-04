@@ -39,6 +39,8 @@ import static org.mockito.Mockito.when;
 public class WebHookControllerTest {
     private static final long PROCESSING_MS = 2000;
     private static final long QUIET_MS = 300;
+    private static final String SESSION = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+    private static final String OTHER_SESSION = "16fd2706-8baf-433b-82eb-8c7fada847da";
 
     private Vertx vertx;
     private ControllerServer server;
@@ -55,8 +57,8 @@ public class WebHookControllerTest {
         controller = new WebHookController();
         Fields.set(controller, "sessionService", sessionService);
         pool = ProviderPoolStub.withDefault(provider);
-        when(sessionService.getRoom("session-1")).thenReturn(Future.succeededFuture(new JsonObject().put("id", "room-1")));
-        doAnswer(callback(right(new JsonObject()))).when(sessionService).end(eq("session-1"), any());
+        when(sessionService.getRoom(SESSION)).thenReturn(Future.succeededFuture(new JsonObject().put("id", "room-1")));
+        doAnswer(callback(right(new JsonObject()))).when(sessionService).end(eq(SESSION), any());
         ControllerServer.start(vertx).onComplete(ctx.asyncAssertSuccess(started -> server = started));
     }
 
@@ -72,51 +74,51 @@ public class WebHookControllerTest {
 
     @Test
     public void meetingEndConfirmedByBbbEndsTheSession() {
-        when(provider.getMeetingStatus("session-1")).thenReturn(Future.succeededFuture(MeetingStatus.ENDED));
+        when(provider.getMeetingStatus(SESSION)).thenReturn(Future.succeededFuture(MeetingStatus.ENDED));
 
-        assertEquals(204, post(webhookPayload("meeting-ended", "session-1")).status());
+        assertEquals(204, post(webhookPayload("meeting-ended", SESSION)).status());
 
-        verify(sessionService, timeout(PROCESSING_MS)).end(eq("session-1"), any());
+        verify(sessionService, timeout(PROCESSING_MS)).end(eq(SESSION), any());
     }
 
     @Test
     public void meetingStillRunningForBbbIsNotEnded() {
-        when(provider.getMeetingStatus("session-1")).thenReturn(Future.succeededFuture(MeetingStatus.RUNNING));
+        when(provider.getMeetingStatus(SESSION)).thenReturn(Future.succeededFuture(MeetingStatus.RUNNING));
 
-        post(webhookPayload("meeting-ended", "session-1"));
+        post(webhookPayload("meeting-ended", SESSION));
 
-        verify(provider, timeout(PROCESSING_MS)).getMeetingStatus("session-1");
+        verify(provider, timeout(PROCESSING_MS)).getMeetingStatus(SESSION);
         verify(sessionService, after(QUIET_MS).never()).end(anyString(), any());
     }
 
     @Test
     public void meetingBbbCannotBeAskedAboutIsNotEnded() {
-        when(provider.getMeetingStatus("session-1")).thenReturn(Future.failedFuture("BBB unreachable"));
+        when(provider.getMeetingStatus(SESSION)).thenReturn(Future.failedFuture("BBB unreachable"));
 
-        post(webhookPayload("meeting-ended", "session-1"));
+        post(webhookPayload("meeting-ended", SESSION));
 
-        verify(provider, timeout(PROCESSING_MS)).getMeetingStatus("session-1");
+        verify(provider, timeout(PROCESSING_MS)).getMeetingStatus(SESSION);
         verify(sessionService, after(QUIET_MS).never()).end(anyString(), any());
     }
 
     @Test
-    public void unknownSessionIsNotCheckedWithBbb() {
-        when(sessionService.getRoom("session-2")).thenReturn(Future.succeededFuture(null));
+    public void unknownOrEndedSessionIsNotCheckedWithBbb() {
+        when(sessionService.getRoom(OTHER_SESSION)).thenReturn(Future.succeededFuture(null));
 
-        post(webhookPayload("meeting-ended", "session-2"));
+        post(webhookPayload("meeting-ended", OTHER_SESSION));
 
-        verify(sessionService, timeout(PROCESSING_MS)).getRoom("session-2");
+        verify(sessionService, timeout(PROCESSING_MS)).getRoom(OTHER_SESSION);
         verify(provider, after(QUIET_MS).never()).getMeetingStatus(anyString());
         verify(sessionService, never()).end(anyString(), any());
     }
 
     @Test
     public void sessionLookupFailureEndsNothing() {
-        when(sessionService.getRoom("session-1")).thenReturn(Future.failedFuture("database down"));
+        when(sessionService.getRoom(SESSION)).thenReturn(Future.failedFuture("database down"));
 
-        post(webhookPayload("meeting-ended", "session-1"));
+        post(webhookPayload("meeting-ended", SESSION));
 
-        verify(sessionService, timeout(PROCESSING_MS)).getRoom("session-1");
+        verify(sessionService, timeout(PROCESSING_MS)).getRoom(SESSION);
         verify(sessionService, after(QUIET_MS).never()).end(anyString(), any());
     }
 
@@ -125,15 +127,34 @@ public class WebHookControllerTest {
         pool.restore();
         pool = ProviderPoolStub.empty();
 
-        post(webhookPayload("meeting-ended", "session-1"));
+        post(webhookPayload("meeting-ended", SESSION));
 
-        verify(sessionService, timeout(PROCESSING_MS)).getRoom("session-1");
+        verify(sessionService, timeout(PROCESSING_MS)).getRoom(SESSION);
         verify(sessionService, after(QUIET_MS).never()).end(anyString(), any());
     }
 
     @Test
+    public void meetingTheModuleDidNotNameIsNotLookedUp() {
+        assertEquals(204, post(webhookPayload("meeting-ended", "session-1")).status());
+        post(webhookPayload("meeting-ended", SESSION.toUpperCase()));
+        post(webhookPayload("meeting-ended", "' OR 1=1 --"));
+
+        verify(sessionService, after(QUIET_MS).never()).getRoom(anyString());
+        verify(provider, never()).getMeetingStatus(anyString());
+    }
+
+    @Test
+    public void meetingEndWithoutItsMeetingIsIgnored() {
+        String payload = "event=" + FakeBigBlueButton.encoded("[{\"data\":{\"id\":\"meeting-ended\"}}]") + "&timestamp=1700000000000";
+
+        assertEquals(204, post(payload).status());
+
+        verify(sessionService, after(QUIET_MS).never()).getRoom(anyString());
+    }
+
+    @Test
     public void otherEventsAreIgnored() {
-        assertEquals(204, post(webhookPayload("user-joined", "session-1")).status());
+        assertEquals(204, post(webhookPayload("user-joined", SESSION)).status());
 
         verify(sessionService, after(QUIET_MS).never()).getRoom(anyString());
     }

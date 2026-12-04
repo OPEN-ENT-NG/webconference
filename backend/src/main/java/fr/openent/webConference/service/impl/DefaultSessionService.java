@@ -49,7 +49,7 @@ public class DefaultSessionService implements SessionService {
     public Future<JsonObject> getRoom(String sessionId) {
         Promise<JsonObject> promise = Promise.promise();
         String query = "SELECT r.id, r.structure FROM " + WebConference.ROOM_TABLE + " r" +
-                " JOIN " + WebConference.SESSION_TABLE + " s ON s.room_id = r.id WHERE s.id = ?;";
+                " JOIN " + WebConference.SESSION_TABLE + " s ON s.room_id = r.id WHERE s.id = ? AND s.end_date IS NULL;";
         Sql.getInstance().prepared(query, new JsonArray().add(sessionId), SqlResult.validResultHandler(result -> {
             if (result.isLeft()) {
                 promise.fail(result.left().getValue());

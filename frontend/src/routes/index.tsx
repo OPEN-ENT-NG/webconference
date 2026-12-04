@@ -1,6 +1,7 @@
 import { RouteObject, createBrowserRouter } from 'react-router-dom';
 import { PageError } from './errors/PageError';
 import { JoinErrorPage, joinErrorLoader } from './join/JoinErrorPage';
+import { JoiningPage } from './join/JoiningPage';
 import { WaitingPage } from './join/WaitingPage';
 import { RoomsPage } from './rooms/RoomsPage';
 
@@ -19,7 +20,7 @@ export const routes: RouteObject[] = [
       },
     ],
   },
-  // The join route redirects there, in the window opened to join the room.
+  // The window opened to join a room, and the links to a room, land there.
   {
     path: '/join/:id',
     async lazy() {
@@ -28,6 +29,10 @@ export const routes: RouteObject[] = [
     },
     errorElement: <PageError />,
     children: [
+      {
+        index: true,
+        element: <JoiningPage />,
+      },
       {
         path: 'waiting',
         element: <WaitingPage />,

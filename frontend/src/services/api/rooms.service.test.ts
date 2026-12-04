@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import {
+  mockJoinUrl,
   mockMeetingInfo,
   mockOpenedRooms,
   mockRights,
@@ -173,20 +174,27 @@ describe('roomsService mutations', () => {
     });
   });
 
-  test('ends the meeting of a room', async () => {
+  // The platform only checks the XSRF token of the requests that are not GET.
+  test('ends the meeting of a room with a POST', async () => {
     await roomsService.endRoom('room-1');
     expect(lastRequest()).toMatchObject({
-      method: 'GET',
+      method: 'POST',
       path: '/webconference/rooms/room-1/end',
     });
   });
 
-  test('starts and stops the stream of a room', async () => {
+  test('starts and stops the stream of a room with a POST', async () => {
     await roomsService.startStream('room-1');
-    expect(lastRequest().path).toBe('/webconference/rooms/room-1/stream/start');
+    expect(lastRequest()).toMatchObject({
+      method: 'POST',
+      path: '/webconference/rooms/room-1/stream/start',
+    });
 
     await roomsService.stopStream('room-1');
-    expect(lastRequest().path).toBe('/webconference/rooms/room-1/stream/stop');
+    expect(lastRequest()).toMatchObject({
+      method: 'POST',
+      path: '/webconference/rooms/room-1/stream/stop',
+    });
   });
 
   test('sends an invitation', async () => {
@@ -227,10 +235,34 @@ describe('roomsService join', () => {
     open.mockRestore();
   });
 
-  test('builds the join route of a room', () => {
+  test('builds the address of the page that joins a room', () => {
     expect(roomsService.getJoinUrl('room-1')).toBe(
-      '/webconference/rooms/room-1/join',
+      '/webconference/join/room-1',
     );
+  });
+
+  test('joins a room with a POST and gets the address to open', async () => {
+    await expect(roomsService.join('room-1')).resolves.toStrictEqual({
+      url: mockJoinUrl,
+    });
+    expect(lastRequest()).toMatchObject({
+      method: 'POST',
+      path: '/webconference/rooms/room-1/join',
+    });
+  });
+
+  test('opens the join target in place of the current page', () => {
+    const replace = vi.fn();
+    // jsdom's location cannot be spied on: its methods are not configurable.
+    vi.stubGlobal('location', { replace });
+
+    try {
+      roomsService.openJoinTarget({ url: mockJoinUrl });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(replace).toHaveBeenCalledWith(mockJoinUrl);
   });
 
   test('joins again by replacing the current page with the join route', () => {
@@ -244,7 +276,7 @@ describe('roomsService join', () => {
       vi.unstubAllGlobals();
     }
 
-    expect(replace).toHaveBeenCalledWith('/webconference/rooms/room-1/join');
+    expect(replace).toHaveBeenCalledWith('/webconference/join/room-1');
   });
 });
 

@@ -64,6 +64,9 @@ export const mockMeetingInfo: MeetingInfo = {
   moderatorCount: '1',
 };
 
+export const mockJoinUrl =
+  'https://bbb.example/bigbluebutton/api/join?meetingID=session-1';
+
 export const mockOpenedRooms: OpenedRoom[] = [
   { id: 'e5f6g7h8', displayName: 'Marie Durand', roomName: 'Cours de maths' },
   { id: 'i9j0k1l2', displayName: 'Paul Martin', roomName: 'Conseil de classe' },

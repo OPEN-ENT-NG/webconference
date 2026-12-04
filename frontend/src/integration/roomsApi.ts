@@ -115,7 +115,7 @@ export const mockRoomsApi = ({
     http.get(`${baseURL}/rooms/:id/meetingInfo`, ({ params }) =>
       isActive(params.id) ? HttpResponse.json(mockMeetingInfo) : noContent(),
     ),
-    http.get(`${baseURL}/rooms/:id/end`, ({ params }) => {
+    http.post(`${baseURL}/rooms/:id/end`, ({ params }) => {
       updateRoom(params.id, {
         active_session: null,
         opener: null,
@@ -123,7 +123,7 @@ export const mockRoomsApi = ({
       });
       return noContent();
     }),
-    http.get(`${baseURL}/rooms/:id/stream/:action`, ({ params }) => {
+    http.post(`${baseURL}/rooms/:id/stream/:action`, ({ params }) => {
       updateRoom(params.id, { streaming_active: params.action === 'start' });
       return HttpResponse.json({});
     }),
