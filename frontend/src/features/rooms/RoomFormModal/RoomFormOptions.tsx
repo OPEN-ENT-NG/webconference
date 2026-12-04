@@ -17,7 +17,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useWorkflowRights } from '~/hooks/useWorkflowRights';
 import { useGetAllowsPublic } from '~/services/queries/rooms.queries';
-import { isAllowedStreamingLink } from '~/utils/streaming';
+import { isAllowedStreamingLink, isValidStreamingKey } from '~/utils/streaming';
 import { RoomFormValues } from './room-form';
 
 type CheckboxName = Extract<
@@ -56,8 +56,13 @@ export const RoomFormOptions = ({
     );
   };
 
-  const validateStreamingKey = (key: string) =>
-    key.trim() !== '' || t('webconference.room.streaming.key.required');
+  const validateStreamingKey = (key: string) => {
+    if (!key.trim()) return t('webconference.room.streaming.key.required');
+    return (
+      isValidStreamingKey(key.trim()) ||
+      t('webconference.room.streaming.key.invalid')
+    );
+  };
 
   const renderCheckbox = (name: CheckboxName, label: string) => (
     <Controller

@@ -259,6 +259,36 @@ describe('RoomFormModal', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  test('refuses a streaming key that would change the stream address', async () => {
+    const requests = recordRoomRequests();
+    const { user, dialog, onClose, nameInput, submitButton } =
+      await renderForm();
+
+    await user.type(nameInput, 'Atelier');
+    await user.click(
+      within(dialog).getByRole('checkbox', {
+        name: 'Activer le streaming',
+      }),
+    );
+    await user.type(
+      within(dialog).getByLabelText(/Lien de diffusion/),
+      'rtmp://peertube.example/live',
+    );
+    await user.type(
+      within(dialog).getByLabelText(/Clé de diffusion/),
+      'key?redirect=1',
+    );
+    await user.click(submitButton);
+
+    expect(
+      await screen.findByText(
+        'La clé de diffusion ne peut contenir que des lettres, des chiffres, « - » et « _ ».',
+      ),
+    ).toBeInTheDocument();
+    expect(requests).toEqual([]);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   test('keeps an edited room without structure out of any structure', async () => {
     const requests = recordRoomRequests();
     const { user, onClose, submitButton } = await renderForm({

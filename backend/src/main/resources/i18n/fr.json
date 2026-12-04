@@ -77,6 +77,8 @@
   "webconference.room.start": "Ouvrir la salle",
   "webconference.room.streaming.allowed.error": "Le lien de diffusion saisi n'est pas un lien autorisé.",
   "webconference.room.structure.not.allowed": "Une salle ne peut appartenir qu'à l'un de vos établissements.",
+  "webconference.room.streaming.key.invalid": "La clé de diffusion ne peut contenir que des lettres, des chiffres, « - » et « _ ».",
+  "webconference.rooms.empty.no.rights": "Aucune salle ne vous a été partagée pour le moment.",
   "webconference.room.streaming.start": "Démarrer le streaming",
   "webconference.room.streaming.stop": "Arrêter le streaming",
   "webconference.room.submit": "Créer la salle",
