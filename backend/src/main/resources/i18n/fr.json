@@ -148,6 +148,8 @@
   "webconference.sessions.count_other": "[[count]] séances",
   "webconference.session.window.blocked": "Le navigateur a bloqué la fenêtre de la séance. Autorisez les fenêtres pour ce site, puis réessayez.",
   "webconference.waiting.error": "L'ouverture de la salle n'a pas pu être vérifiée. Cliquez sur Actualiser pour réessayer.",
+  "webconference.joining.error": "La salle n'a pas pu être rejointe. Veuillez réessayer.",
+  "webconference.joining.retry": "Réessayer",
   "webconference.room.name.required": "Saisissez le nom de la salle.",
   "webconference.room.streaming.link.required": "Saisissez le lien de diffusion.",
   "webconference.room.streaming.key.required": "Saisissez la clé de diffusion."

@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { workflows } from '~/config/workflows';
 import { baseURL } from '~/services/api/rooms.service';
 import {
+  mockJoinUrl,
   mockMeetingInfo,
   mockOpenedRooms,
   mockRights,
@@ -270,7 +271,7 @@ const roomsHandlers = [
     }),
   ),
   http.delete(`${baseURL}/rooms/:id`, () => HttpResponse.json({})),
-  http.get(
+  http.post(
     `${baseURL}/rooms/:id/end`,
     () => new HttpResponse(null, { status: 204 }),
   ),
@@ -280,14 +281,17 @@ const roomsHandlers = [
   http.get(`${baseURL}/rooms/:id/meetingInfo`, () =>
     HttpResponse.json(mockMeetingInfo),
   ),
+  http.post(`${baseURL}/rooms/:id/join`, () =>
+    HttpResponse.json({ url: mockJoinUrl }),
+  ),
   http.get(`${baseURL}/rooms/:id/join/status`, () =>
     HttpResponse.json({ opened: false }),
   ),
   http.get(`${baseURL}/rooms/:id/structure/opened-rooms`, () =>
     HttpResponse.json(mockOpenedRooms),
   ),
-  http.get(`${baseURL}/rooms/:id/stream/start`, () => HttpResponse.json({})),
-  http.get(`${baseURL}/rooms/:id/stream/stop`, () => HttpResponse.json({})),
+  http.post(`${baseURL}/rooms/:id/stream/start`, () => HttpResponse.json({})),
+  http.post(`${baseURL}/rooms/:id/stream/stop`, () => HttpResponse.json({})),
   http.post(
     `${baseURL}/rooms/:id/invitation`,
     () => new HttpResponse(null, { status: 200 }),

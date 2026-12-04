@@ -34,7 +34,7 @@ describe('Starting and joining a session', () => {
     );
 
     await waitFor(() =>
-      expect(joinWindow.location.href).toBe('/webconference/rooms/room-2/join'),
+      expect(joinWindow.location.href).toBe('/webconference/join/room-2'),
     );
     expect(open).toHaveBeenCalledWith('', '_blank');
     // The meeting page must not be able to navigate the room list.
@@ -73,7 +73,7 @@ describe('Starting and joining a session', () => {
     );
 
     await waitFor(() =>
-      expect(joinWindow.location.href).toBe('/webconference/rooms/room-1/join'),
+      expect(joinWindow.location.href).toBe('/webconference/join/room-1'),
     );
     expect(
       within(details).getByText("Salle d'attente activée · 3 séances"),
@@ -179,7 +179,7 @@ describe('Streaming a running session', () => {
   test('reports a stream that cannot be started', async () => {
     mockRoomsApi({ rooms: [STREAMED_ROOM] });
     server.use(
-      http.get(
+      http.post(
         `${baseURL}/rooms/:id/stream/start`,
         () => new HttpResponse(null, { status: 500 }),
       ),

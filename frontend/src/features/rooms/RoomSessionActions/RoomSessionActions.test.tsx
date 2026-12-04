@@ -53,7 +53,7 @@ describe('starting or joining a session', () => {
     );
 
     await vi.waitFor(() =>
-      expect(joinWindow.location.href).toBe('/webconference/rooms/room-2/join'),
+      expect(joinWindow.location.href).toBe('/webconference/join/room-2'),
     );
     expect(
       await within(details).findByText('Séance en cours'),
@@ -159,7 +159,7 @@ describe('starting or joining a session', () => {
     );
 
     await vi.waitFor(() =>
-      expect(joinWindow.location.href).toBe('/webconference/rooms/room-1/join'),
+      expect(joinWindow.location.href).toBe('/webconference/join/room-1'),
     );
     expect(
       within(details).getByText("Salle d'attente activée · 3 séances"),
@@ -174,7 +174,7 @@ describe('streaming', () => {
       http.get(`${baseURL}/rooms`, () =>
         HttpResponse.json([{ ...mockRooms[0], allow_streaming: true }]),
       ),
-      http.get(`${baseURL}/rooms/:id/stream/:action`, ({ params }) => {
+      http.post(`${baseURL}/rooms/:id/stream/:action`, ({ params }) => {
         streamCalls.push(params.action as string);
         return HttpResponse.json({});
       }),
@@ -205,7 +205,7 @@ describe('streaming failures', () => {
       http.get(`${baseURL}/rooms`, () =>
         HttpResponse.json([{ ...mockRooms[0], allow_streaming: true }]),
       ),
-      http.get(
+      http.post(
         `${baseURL}/rooms/:id/stream/start`,
         () => new HttpResponse(null, { status: 500 }),
       ),
@@ -269,7 +269,7 @@ describe('ending a session', () => {
   test('ends the session once confirmed', async () => {
     let endedRoomId: string | undefined;
     server.use(
-      http.get(`${baseURL}/rooms/:id/end`, ({ params }) => {
+      http.post(`${baseURL}/rooms/:id/end`, ({ params }) => {
         endedRoomId = params.id as string;
         return new HttpResponse(null, { status: 204 });
       }),
@@ -322,7 +322,7 @@ describe('ending a session', () => {
   test('gives the focus to the start button once the session ended', async () => {
     let ended = false;
     server.use(
-      http.get(`${baseURL}/rooms/:id/end`, () => {
+      http.post(`${baseURL}/rooms/:id/end`, () => {
         ended = true;
         return new HttpResponse(null, { status: 204 });
       }),
@@ -387,7 +387,7 @@ describe('ending a session', () => {
   test('ignores a confirmation clicked while the dialog closes', async () => {
     let endCalls = 0;
     server.use(
-      http.get(`${baseURL}/rooms/:id/end`, () => {
+      http.post(`${baseURL}/rooms/:id/end`, () => {
         endCalls += 1;
         return new HttpResponse(null, { status: 204 });
       }),
@@ -413,7 +413,7 @@ describe('ending a session', () => {
 
   test('reports a failure to end the session', async () => {
     server.use(
-      http.get(
+      http.post(
         `${baseURL}/rooms/:id/end`,
         () => new HttpResponse(null, { status: 500 }),
       ),
