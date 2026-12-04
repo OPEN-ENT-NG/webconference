@@ -432,6 +432,10 @@ describe('RoomsPage', () => {
       }),
     ).toBeInTheDocument();
     expect(
+      screen.getByText('Aucune salle ne vous a été partagée pour le moment.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^Créez une salle/)).not.toBeInTheDocument();
+    expect(
       screen.queryByRole('button', { name: 'Créer une salle' }),
     ).not.toBeInTheDocument();
   });

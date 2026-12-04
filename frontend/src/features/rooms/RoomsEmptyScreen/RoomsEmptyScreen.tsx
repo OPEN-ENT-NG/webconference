@@ -3,6 +3,7 @@ import { Heading, Image, useBreakpoint } from '@edifice.io/react';
 import { useTranslation } from 'react-i18next';
 import { ROOMS_EMPTY_TITLE_ID } from '~/config/headings';
 import { CreateRoomButton } from '~/features/rooms/CreateRoomButton/CreateRoomButton';
+import { useWorkflowRights } from '~/hooks/useWorkflowRights';
 
 // EmptyScreen sizes its image as a square: this landscape illustration would get
 // blank bands above and below it, pushing the texts away from the mockup.
@@ -12,6 +13,7 @@ const SMALL_ILLUSTRATION_SIZE = { width: 200, height: 142 };
 export const RoomsEmptyScreen = () => {
   const { t } = useTranslation('webconference');
   const { md } = useBreakpoint();
+  const { canCreate } = useWorkflowRights();
 
   return (
     <div
@@ -37,7 +39,10 @@ export const RoomsEmptyScreen = () => {
         data-testid="rooms-empty-screen-description"
         className="col-12 col-lg-6 mb-0"
       >
-        {t('webconference.rooms.empty')}
+        {/* Without the create right, the list only fills with rooms shared with the user. */}
+        {canCreate
+          ? t('webconference.rooms.empty')
+          : t('webconference.rooms.empty.no.rights')}
       </p>
       <CreateRoomButton />
     </div>

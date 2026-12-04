@@ -10,6 +10,8 @@
   "webconference.room.streaming.key.show": "Show the stream key",
   "webconference.room.streaming.allowed.error": "The stream link entered is not an allowed link.",
   "webconference.room.structure.not.allowed": "A room can only belong to one of your schools.",
+  "webconference.room.streaming.key.invalid": "The stream key can only contain letters, digits, \"-\" and \"_\".",
+  "webconference.rooms.empty.no.rights": "No room has been shared with you yet.",
   "webconference.room.streaming.start": "Start streaming",
   "webconference.room.streaming.stop": "Stop streaming",
   "webconference.room.generate.waiting.room": "Enable the waiting room",
