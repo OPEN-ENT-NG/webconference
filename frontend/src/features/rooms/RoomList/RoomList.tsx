@@ -1,3 +1,5 @@
+import { Heading, useBreakpoint } from '@edifice.io/react';
+import { useTranslation } from 'react-i18next';
 import { RoomCard } from '~/features/rooms/RoomCard/RoomCard';
 import { useUserStructures } from '~/hooks/useUserStructures';
 import { Room } from '~/models/room';
@@ -8,22 +10,44 @@ type RoomListProps = {
   onSelect: (roomId: string) => void;
 };
 
+export const ROOM_LIST_TITLE_ID = 'room-list-title';
+
 export const RoomList = ({
   rooms,
   selectedRoomId,
   onSelect,
 }: RoomListProps) => {
+  const { t } = useTranslation('webconference');
+  const { lg } = useBreakpoint();
   const { hasSeveralStructures, getStructureName } = useUserStructures();
 
   return (
-    <ul className="list-unstyled d-flex flex-column gap-12 m-0">
-      {rooms.map((room) => {
-        const isSelected = room.id === selectedRoomId;
-        return (
-          <li key={room.id} aria-current={isSelected ? 'true' : undefined}>
+    <div data-testid="room-list" className="d-flex flex-column gap-12">
+      {/* Focusable so the focus can land here once the room it was on is deleted. */}
+      <Heading
+        id={ROOM_LIST_TITLE_ID}
+        data-testid="room-list-title"
+        level="h2"
+        headingStyle="h6"
+        tabIndex={-1}
+      >
+        {t('webconference.rooms.mine', { count: rooms.length })}
+      </Heading>
+      {/* Above the details on small screens, the cards scroll sideways to keep the details in sight. */}
+      <ul
+        data-testid="room-list-items"
+        aria-labelledby={ROOM_LIST_TITLE_ID}
+        className={`list-unstyled d-flex gap-12 m-0 ${lg ? 'flex-column' : 'overflow-x-auto'}`}
+      >
+        {rooms.map((room) => (
+          <li
+            key={room.id}
+            data-testid="room-list-item"
+            className={lg ? undefined : 'flex-shrink-0 mw-100'}
+          >
             <RoomCard
               room={room}
-              isSelected={isSelected}
+              isSelected={room.id === selectedRoomId}
               structureName={
                 hasSeveralStructures
                   ? getStructureName(room.structure)
@@ -32,8 +56,8 @@ export const RoomList = ({
               onSelect={onSelect}
             />
           </li>
-        );
-      })}
-    </ul>
+        ))}
+      </ul>
+    </div>
   );
 };

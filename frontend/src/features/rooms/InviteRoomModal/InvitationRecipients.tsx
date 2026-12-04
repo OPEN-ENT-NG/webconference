@@ -1,6 +1,6 @@
 import {
   Badge,
-  IconButton,
+  ButtonBeta,
   LoadingScreen,
   UserSearch,
   UserSearchRef,
@@ -12,6 +12,7 @@ import {
 import { IconClose } from '@edifice.io/react/icons';
 import { Dispatch, SetStateAction, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ERROR_TOAST_OPTIONS } from '~/config/toast';
 import { roomsService } from '~/services/api/rooms.service';
 import { useGetBookmarks } from '~/services/queries/rooms.queries';
 import { fillIndexedPlaceholders } from '~/utils/placeholders';
@@ -54,11 +55,18 @@ export const InvitationRecipients = ({
   const addRecipient = async (visible: Visible) => {
     try {
       const inviteeIds = await getInviteeIds(visible);
-      const { id, displayName } = visible;
-      onChange((current) => [...current, { id, displayName, inviteeIds }]);
+      const { id, displayName, type } = visible;
+      const isBookmark = type === VisibleType.ShareBookmark;
+      onChange((current) => [
+        ...current,
+        { id, displayName, isBookmark, inviteeIds },
+      ]);
     } catch {
       searchRef.current?.removeSharing(visible.id);
-      toast.error(t('webconference.invitation.error.bookmark'));
+      toast.error(
+        t('webconference.invitation.error.bookmark'),
+        ERROR_TOAST_OPTIONS,
+      );
     }
   };
 
@@ -68,38 +76,56 @@ export const InvitationRecipients = ({
   };
 
   return (
-    <div className="d-flex flex-column gap-8">
-      <p id={LABEL_ID} className="form-label mb-0">
-        {t('webconference.invitation.cc.label')}
-      </p>
-      {/* UserSearch only reads its bookmarks when mounted. */}
-      {isPending ? (
-        <LoadingScreen position={false} />
-      ) : (
-        <UserSearch
-          ref={searchRef}
-          placeholder={t('webconference.invitation.search.placeholder')}
-          isAdmlcOrAdmc={isAdmlcOrAdmc}
-          bookmarks={bookmarks.map(bookmarkToVisible)}
-          getSearchResults={getSearchResults}
-          onSearchResultsChange={addRecipient}
-        />
-      )}
+    <div
+      data-testid="invitation-recipients"
+      className="d-flex flex-column gap-12"
+    >
+      <div className="d-flex flex-column gap-8">
+        <p id={LABEL_ID} className="small mb-0">
+          {t('webconference.invitation.cc.label')}
+        </p>
+        {/* UserSearch only reads its bookmarks when mounted. */}
+        {isPending ? (
+          <LoadingScreen position={false} />
+        ) : (
+          // UserSearch takes no label of its own: the group around it carries the name.
+          <div
+            data-testid="invitation-recipients-search"
+            role="group"
+            aria-labelledby={LABEL_ID}
+          >
+            <UserSearch
+              ref={searchRef}
+              placeholder={t('webconference.invitation.search.placeholder')}
+              isAdmlcOrAdmc={isAdmlcOrAdmc}
+              bookmarks={bookmarks.map(bookmarkToVisible)}
+              getSearchResults={getSearchResults}
+              onSearchResultsChange={addRecipient}
+            />
+          </div>
+        )}
+      </div>
       {recipients.length > 0 && (
         <ul
+          data-testid="invitation-recipients-list"
           aria-labelledby={LABEL_ID}
-          className="list-unstyled d-flex flex-wrap gap-8 mb-0"
+          className="list-unstyled d-flex flex-wrap gap-8 p-8 mb-0 bg-yellow-200 rounded-4"
         >
-          {recipients.map(({ id, displayName }) => (
-            <li key={id}>
+          {recipients.map(({ id, displayName, isBookmark }) => (
+            <li key={id} data-testid="invitation-recipients-item">
               <Badge variant={{ type: 'chip' }}>
-                {displayName}
-                <IconButton
+                {isBookmark
+                  ? t('webconference.invitation.recipient.bookmark', {
+                      name: displayName,
+                    })
+                  : displayName}
+                <ButtonBeta
+                  data-testid="invitation-recipients-remove"
                   type="button"
-                  icon={<IconClose />}
                   variant="ghost"
                   color="tertiary"
                   size="sm"
+                  leftIcon={<IconClose />}
                   aria-label={fillIndexedPlaceholders(
                     t('webconference.invitation.recipient.remove'),
                     [displayName],

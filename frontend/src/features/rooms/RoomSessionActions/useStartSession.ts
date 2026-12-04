@@ -1,6 +1,7 @@
 import { useEdificeClient, useToast } from '@edifice.io/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { ERROR_TOAST_OPTIONS } from '~/config/toast';
 import { useRefetchRoomsLater } from '~/hooks/useRefetchRoomsLater';
 import { Room } from '~/models/room';
 import { roomsService } from '~/services/api/rooms.service';
@@ -49,14 +50,17 @@ export const useStartSession = () => {
     },
     onError: (_error, { joinWindow }) => {
       joinWindow.close();
-      toast.error(t('webconference.session.start.error'));
+      toast.error(t('webconference.session.start.error'), ERROR_TOAST_OPTIONS);
     },
   });
 
   const startSession = (room: Room) => {
     const joinWindow = roomsService.openJoinWindow();
     if (!joinWindow) {
-      toast.error(t('webconference.session.window.blocked'));
+      toast.error(
+        t('webconference.session.window.blocked'),
+        ERROR_TOAST_OPTIONS,
+      );
       return;
     }
     mutate({ room, joinWindow });

@@ -1,12 +1,17 @@
-import { Dropdown, IconButton, IconButtonProps } from '@edifice.io/react';
+import {
+  ButtonBeta,
+  ButtonBetaProps,
+  Dropdown,
+  DropdownApi,
+} from '@edifice.io/react';
 import {
   IconDelete,
   IconEdit,
-  IconMail,
   IconOptions,
+  IconSend,
   IconShare,
 } from '@edifice.io/react/icons';
-import { RefAttributes } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   RoomModal,
@@ -15,55 +20,67 @@ import {
 import { Room } from '~/models/room';
 import { hasActiveSession } from '~/utils/room';
 
-type TriggerProps = Omit<IconButtonProps, 'ref'> &
-  RefAttributes<HTMLButtonElement>;
+type RoomAction = {
+  modal: RoomModal;
+  label: string;
+  icon: JSX.Element;
+  className?: string;
+};
 
 export const RoomActionsMenu = ({ room }: { room: Room }) => {
   const { t } = useTranslation('webconference');
   const { openModal } = useRoomModals();
+  const dropdownRef = useRef<DropdownApi>(null);
 
-  const actions: Array<{
-    modal: RoomModal;
-    label: string;
-    icon: JSX.Element;
-    disabled?: boolean;
-  }> = [
-    {
-      modal: 'edit',
-      label: t('webconference.update'),
-      icon: <IconEdit />,
-      disabled: hasActiveSession(room),
-    },
+  // A running session keeps its settings: the room is edited once it ends.
+  const editAction: RoomAction[] = hasActiveSession(room)
+    ? []
+    : [{ modal: 'edit', label: t('webconference.update'), icon: <IconEdit /> }];
+  const actions: RoomAction[] = [
+    ...editAction,
     { modal: 'share', label: t('webconference.share'), icon: <IconShare /> },
     {
       modal: 'invite',
-      label: t('webconference.invitation.messaging'),
-      icon: <IconMail />,
+      label: t('webconference.invitation'),
+      icon: <IconSend />,
     },
-    { modal: 'delete', label: t('webconference.delete'), icon: <IconDelete /> },
+    {
+      modal: 'delete',
+      label: t('webconference.delete'),
+      icon: <IconDelete />,
+      className: 'text-danger',
+    },
   ];
 
+  // The menu item goes away with the menu: the modal gives the focus back to the menu button.
+  const openAction = (modal: RoomModal) =>
+    openModal(modal, dropdownRef.current!.triggerRef.current);
+
   return (
-    <Dropdown placement="bottom-end">
-      {(triggerProps: TriggerProps) => (
+    <Dropdown ref={dropdownRef} placement="bottom-end">
+      {(triggerProps: ButtonBetaProps) => (
         <>
-          <IconButton
+          <ButtonBeta
             {...triggerProps}
+            data-testid="room-actions-menu-trigger"
             type="button"
             aria-label={t('webconference.room.actions')}
             color="tertiary"
             variant="ghost"
-            icon={<IconOptions />}
+            leftIcon={<IconOptions />}
           />
-          <Dropdown.Menu>
-            {actions.map(({ modal, label, icon, disabled }) => (
+          <Dropdown.Menu
+            data-testid="room-actions-menu-items"
+            role="menu"
+            id={triggerProps['aria-controls']}
+          >
+            {actions.map(({ modal, label, icon, className }) => (
               <Dropdown.Item
                 key={modal}
+                data-testid={`room-actions-menu-${modal}`}
                 icon={icon}
-                disabled={disabled}
-                aria-disabled={disabled || undefined}
-                // The menu also runs onClick from the keyboard, ignoring `disabled`.
-                onClick={disabled ? undefined : () => openModal(modal)}
+                className={className}
+                onClick={() => openAction(modal)}
               >
                 {label}
               </Dropdown.Item>

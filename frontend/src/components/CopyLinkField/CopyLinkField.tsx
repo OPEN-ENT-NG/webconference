@@ -1,79 +1,83 @@
 import {
-  Button,
+  Alert,
+  ButtonBeta,
   FormControl,
-  FormText,
-  IconButton,
   Input,
   Label,
-  useBreakpoint,
   useToast,
 } from '@edifice.io/react';
 import { IconCopy } from '@edifice.io/react/icons';
 import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ERROR_TOAST_OPTIONS } from '~/config/toast';
 
 type CopyLinkFieldProps = {
   id: string;
   label: string;
   link: string;
-  helperText?: ReactNode;
+  notice?: ReactNode;
 };
 
 export const CopyLinkField = ({
   id,
   label,
   link,
-  helperText,
+  notice,
 }: CopyLinkFieldProps) => {
   const { t } = useTranslation('webconference');
   const toast = useToast();
-  const { md } = useBreakpoint();
+  const noticeId = `${id}-notice`;
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(link);
       toast.success(t('copy.link.success'));
     } catch {
-      toast.error(t('copy.link.error'));
+      toast.error(t('copy.link.error'), ERROR_TOAST_OPTIONS);
     }
   };
 
   return (
-    <FormControl id={id}>
-      <Label>{label}</Label>
-      <div className="d-flex align-items-center gap-8">
+    <FormControl id={id} data-testid="copy-link-field">
+      <Label className="fw-bold">{label}</Label>
+      {/* Alert takes no id: the wrapper carries the one the field's description points to. */}
+      {notice && (
+        <div
+          id={noticeId}
+          data-testid="copy-link-field-notice"
+          className="mt-4 mb-12"
+        >
+          <Alert type="info">{notice}</Alert>
+        </div>
+      )}
+      <div className="d-flex flex-column flex-md-row align-items-start align-items-md-center gap-2 gap-md-8">
         {/* FormControl isReadOnly would render the link as borderless plain text: readOnly goes to the
             field itself, spread because Input's types leave it out (it still reaches the <input>).
             overflow-hidden lets a long link shrink instead of pushing the button out of the row. */}
         <Input
+          data-testid="copy-link-field-input"
           type="text"
-          size="md"
+          size="lg"
           value={link}
           {...{ readOnly: true }}
+          aria-describedby={notice ? noticeId : undefined}
           className="overflow-hidden"
           onFocus={(event) => event.target.select()}
         />
-        {md ? (
-          <Button
-            type="button"
-            variant="outline"
-            leftIcon={<IconCopy />}
-            className="flex-shrink-0"
-            onClick={handleCopy}
-          >
-            {t('copy.link')}
-          </Button>
-        ) : (
-          <IconButton
-            type="button"
-            variant="outline"
-            icon={<IconCopy />}
-            aria-label={t('copy.link')}
-            onClick={handleCopy}
-          />
-        )}
+        {/* Every link has its copy button: the name tells them apart, starting with the visible text. */}
+        <ButtonBeta
+          data-testid="copy-link-field-copy"
+          type="button"
+          variant="ghost"
+          color="tertiary"
+          leftIcon={<IconCopy />}
+          aria-label={t('copy.link.named', { label })}
+          className="flex-shrink-0"
+          onClick={handleCopy}
+        >
+          {t('copy.link')}
+        </ButtonBeta>
       </div>
-      {helperText && <FormText>{helperText}</FormText>}
     </FormControl>
   );
 };

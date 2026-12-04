@@ -1,5 +1,6 @@
 import { useToast } from '@edifice.io/react';
 import { useTranslation } from 'react-i18next';
+import { ERROR_TOAST_OPTIONS } from '~/config/toast';
 import { useRoomSelection } from '~/features/rooms/RoomsProvider/RoomsProvider';
 import { Room } from '~/models/room';
 import { useCreateRoom, useUpdateRoom } from '~/services/queries/rooms.queries';
@@ -23,7 +24,11 @@ export const useRoomFormSubmit = (
           selectRoom(id);
           onDone();
         },
-        onError: () => toast.error(t('webconference.room.create.error')),
+        onError: () =>
+          toast.error(
+            t('webconference.room.create.error'),
+            ERROR_TOAST_OPTIONS,
+          ),
       });
       return;
     }
@@ -32,7 +37,11 @@ export const useRoomFormSubmit = (
       { roomId: room.id, room: payload },
       {
         onSuccess: onDone,
-        onError: () => toast.error(t('webconference.room.update.error')),
+        onError: () =>
+          toast.error(
+            t('webconference.room.update.error'),
+            ERROR_TOAST_OPTIONS,
+          ),
       },
     );
   };
