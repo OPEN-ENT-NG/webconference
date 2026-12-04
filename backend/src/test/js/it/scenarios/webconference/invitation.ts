@@ -158,14 +158,14 @@ export function testInvitation(data: InitData) {
       structure: data.school.id,
     });
     const rights = getRoomShareRightsOrFail(room.id);
-    shareRoomOrFail(room.id, userShares(actors.student2.id, rights.manager));
-    const invitation = invitationOf(room, uniqueName("Invitation"), [
-      actors.teacher.id,
-    ]);
+    shareRoomOrFail(room.id, userShares(actors.teacher2.id, rights.manager));
+    // The setup only opens the communication from the teachers: the manager must be a teacher to reach the invitee.
+    const subject = uniqueName("Invitation from a manager");
+    const invitation = invitationOf(room, subject, [actors.student.id]);
 
-    login(actors.teacher2);
+    login(actors.student2);
     check(sendInvitation(room.id, invitation), {
-      "Teacher of the same school without share should not send invitations": (
+      "Student of the same school without share should not send invitations": (
         r,
       ) => r.status === 401,
     });
@@ -174,9 +174,15 @@ export function testInvitation(data: InitData) {
       "Teacher of another structure should not send invitations": (r) =>
         r.status === 401,
     });
-    login(actors.student2);
+    login(actors.teacher2);
     check(sendInvitation(room.id, invitation), {
       "Manager should send invitations": (r) => r.status === 200,
+    });
+
+    login(actors.student);
+    check(inboxContains(subject), {
+      "User invited by a manager should receive the invitation": (received) =>
+        received,
     });
   });
 }

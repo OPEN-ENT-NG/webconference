@@ -1,5 +1,5 @@
 import { getHeaders } from "../node_modules/edifice-k6-commons/dist/index.js";
-import { check } from "k6";
+import { check, fail } from "k6";
 import http, { RefinedResponse } from "k6/http";
 
 const rootUrl = __ENV.ROOT_URL;
@@ -49,6 +49,15 @@ export type Invitation = {
 
 export const GUEST_LINK_PATTERN = /\/webconference\/pub\/[A-Za-z0-9_-]{43}$/;
 
+/** Error keys of the room settings the API refuses (RoomSettingsValidator). */
+export const STRUCTURE_NOT_ALLOWED = "webconference.room.structure.not.allowed";
+export const STREAMING_LINK_NOT_ALLOWED =
+  "webconference.room.streaming.allowed.error";
+export const STREAMING_KEY_INVALID = "webconference.room.streaming.key.invalid";
+
+/** A stream link the API accepts: RTMP(S) with "peertube" in the host. */
+export const PEERTUBE_STREAM_LINK = "rtmp://peertube.example.org/live";
+
 export function uniqueName(prefix: string): string {
   return `${prefix} ${Math.random().toString(36).substring(2, 9)}`;
 }
@@ -59,6 +68,16 @@ export function parseJson<T>(res: RefinedResponse<any>): T | null {
   } catch (e) {
     return null;
   }
+}
+
+/** True when the API refused the request as invalid, with the given error key. */
+export function isRefusedWith(
+  res: RefinedResponse<any>,
+  error: string,
+): boolean {
+  return (
+    res.status === 400 && parseJson<{ error?: string }>(res)?.error === error
+  );
 }
 
 export function createRoom(
@@ -72,10 +91,14 @@ export function createRoom(
 
 export function createRoomOrFail(room: RoomPayload, isPublic = false): Room {
   const res = createRoom(room, isPublic);
-  check(res, {
+  const ok = check(res, {
     "Creating a room should be ok": (r) => r.status === 200,
   });
-  return JSON.parse(res.body as string);
+  const created = ok ? parseJson<Room>(res) : null;
+  if (!created) {
+    fail(`Could not create the room: ${res.status} ${res.body}`);
+  }
+  return created;
 }
 
 export function getRoom(roomId: string): RefinedResponse<any> {

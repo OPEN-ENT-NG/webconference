@@ -13,9 +13,14 @@ import {
   findRoom,
   getRoom,
   GUEST_LINK_PATTERN,
+  isRefusedWith,
   listRoomsOrFail,
   parseJson,
+  PEERTUBE_STREAM_LINK,
   Room,
+  STREAMING_KEY_INVALID,
+  STREAMING_LINK_NOT_ALLOWED,
+  STRUCTURE_NOT_ALLOWED,
   uniqueName,
   unknownRoomId,
 } from "../../../utils/_room-utils.ts";
@@ -59,7 +64,7 @@ export function testRoomCreation(data: InitData) {
       structure: data.school.id,
       allow_waiting_room: true,
       allow_streaming: true,
-      streaming_link: "https://peertube.example.org/live",
+      streaming_link: PEERTUBE_STREAM_LINK,
       streaming_key: "stream-key",
     });
     const room = parseJson<Room>(res);
@@ -76,7 +81,7 @@ export function testRoomCreation(data: InitData) {
         room?.allow_waiting_room === true,
       "Created room should keep the streaming options": () =>
         room?.allow_streaming === true &&
-        room?.streaming_link === "https://peertube.example.org/live" &&
+        room?.streaming_link === PEERTUBE_STREAM_LINK &&
         room?.streaming_key === "stream-key",
       "Created room should have a join link": () =>
         !!room?.link &&
@@ -123,6 +128,49 @@ export function testRoomCreation(data: InitData) {
     check(createRoom({ name: 42, structure: data.school.id } as any), {
       "Room with a name that is not a string should be refused": (r) =>
         r.status === 400,
+    });
+  });
+
+  describe("[Room-Creation] A room can only be attached to a structure of its owner", () => {
+    login(actors.teacher);
+    check(
+      createRoom({
+        name: uniqueName("Room in another structure"),
+        structure: data.otherSchool.id,
+      }),
+      {
+        "Room attached to a structure of someone else should be refused": (r) =>
+          isRefusedWith(r, STRUCTURE_NOT_ALLOWED),
+      },
+    );
+  });
+
+  describe("[Room-Creation] The stream must go to a PeerTube server with a valid key", () => {
+    login(actors.teacher);
+    const streamingRoom = (link: string, key: string) =>
+      createRoom({
+        name: uniqueName("Streaming room"),
+        structure: data.school.id,
+        allow_streaming: true,
+        streaming_link: link,
+        streaming_key: key,
+      });
+    for (const [what, link] of [
+      ["that is not RTMP", "https://peertube.example.org/live"],
+      ["to a server that is not PeerTube", "rtmp://stream.example.com/live"],
+      ["with PeerTube in its path only", "rtmp://evil.example/peertube"],
+      ["with PeerTube in its query only", "rtmp://evil.example/live?peertube"],
+      ["with PeerTube as user info", "rtmp://peertube@evil.example/live"],
+    ] as const) {
+      check(streamingRoom(link, "stream-key"), {
+        [`Room with a stream link ${what} should be refused`]: (r) =>
+          isRefusedWith(r, STREAMING_LINK_NOT_ALLOWED),
+      });
+    }
+    check(streamingRoom(PEERTUBE_STREAM_LINK, "key/../other?x=1"), {
+      "Room with a stream key holding a path or a query should be refused": (
+        r,
+      ) => isRefusedWith(r, STREAMING_KEY_INVALID),
     });
   });
 
@@ -173,7 +221,7 @@ export function testRoomCreation(data: InitData) {
         name: uniqueName("Listed room"),
         structure: data.school.id,
         allow_streaming: true,
-        streaming_link: "https://peertube.example.org/live",
+        streaming_link: "rtmps://live.peertube.example.org/live",
         streaming_key: "listed-key",
       },
       true,
