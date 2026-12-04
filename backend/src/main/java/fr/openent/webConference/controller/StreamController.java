@@ -16,7 +16,6 @@ import io.vertx.core.http.HttpServerRequest;
 import io.vertx.core.json.JsonObject;
 import org.entcore.common.controller.ControllerHelper;
 import org.entcore.common.events.EventStore;
-import org.entcore.common.http.filter.ResourceFilter;
 import org.entcore.common.user.UserUtils;
 
 public class StreamController extends ControllerHelper {
@@ -32,11 +31,18 @@ public class StreamController extends ControllerHelper {
 
     @Post("/stream/create/:id")
     @SecuredAction(WebConference.STREAMING_WORKFLOW)
-    @ResourceFilter(RoomFilter.class)
     @ApiDoc("Create a stream session")
     public void createStreaming(HttpServerRequest request) {
         String id = request.getParam("id");
-        UserUtils.getUserInfos(eb, request, user -> {
+        request.pause();
+        UserUtils.getUserInfos(eb, request, user -> RoomFilter.canAccess(id, user, RoomFilter.MEETING_INFO_SHARED_METHOD, allowed -> {
+            request.resume();
+            // A workflow action skips @ResourceFilter: without this check, the streaming right alone
+            // would open the meeting info of any room.
+            if (!Boolean.TRUE.equals(allowed)) {
+                unauthorized(request);
+                return;
+            }
             roomService.get(id, roomEvent -> {
                 JsonObject room = roomEvent.right().getValue();
                 if (!room.containsKey("active_session")) {
@@ -69,6 +75,6 @@ public class StreamController extends ControllerHelper {
                 });
                 eventStore.createAndStoreEvent(Event.STREAM_CREATION.name(), user);
             });
-        });
+        }));
     }
 }
