@@ -4,6 +4,7 @@ import fr.openent.webConference.WebConference;
 import fr.openent.webConference.bigbluebutton.ErrorCode;
 import fr.openent.webConference.core.constants.Field;
 import fr.openent.webConference.event.Event;
+import fr.openent.webConference.helper.RoomSettingsValidator;
 import fr.openent.webConference.security.RoomFilter;
 import fr.openent.webConference.service.GuestLinkService;
 import fr.openent.webConference.service.RoomService;
@@ -285,6 +286,12 @@ public class RoomController extends ControllerHelper {
                     handler.handle(new Either.Left<>("[WebConference@RoomController::create] Room name is empty"));
                     return;
                 }
+                String invalidSetting = RoomSettingsValidator.validate(room, user, null);
+                if (invalidSetting != null) {
+                    log.error("[WebConference@RoomController::create] Invalid room settings: " + invalidSetting);
+                    handler.handle(new Either.Left<>(invalidSetting));
+                    return;
+                }
                 roomService.create(referer, room, user, guestLinkEnabled, created -> handler.handle(created.isRight()
                         ? new Either.Right<String, JsonObject>(exposeGuestLink(request, created.right().getValue()))
                         : created));
@@ -300,7 +307,24 @@ public class RoomController extends ControllerHelper {
         String id = request.getParam("id");
         boolean guestLinkEnabled = Boolean.parseBoolean(request.getParam("isPublic"));
         Handler<Either<String, JsonObject>> handler = defaultResponseHandler(request);
-        RequestUtils.bodyToJson(request, pathPrefix + "room", room -> roomService.updateSettings(id, room, updated -> {
+        RequestUtils.bodyToJson(request, pathPrefix + "room", room -> UserUtils.getUserInfos(eb, request, user -> roomService.get(id, current -> {
+            if (current.isLeft()) {
+                handler.handle(current);
+                return;
+            }
+            String invalidSetting = RoomSettingsValidator.validate(room, user, current.right().getValue().getString(Field.STRUCTURE));
+            if (invalidSetting != null) {
+                log.error("[WebConference@RoomController::update] Invalid settings for room " + id + ": " + invalidSetting);
+                handler.handle(new Either.Left<>(invalidSetting));
+                return;
+            }
+            saveSettings(request, id, room, guestLinkEnabled, handler);
+        })));
+    }
+
+    private void saveSettings(HttpServerRequest request, String id, JsonObject room, boolean guestLinkEnabled,
+                              Handler<Either<String, JsonObject>> handler) {
+        roomService.updateSettings(id, room, updated -> {
             if (updated.isLeft()) {
                 handler.handle(updated);
                 return;
@@ -317,7 +341,7 @@ public class RoomController extends ControllerHelper {
                         log.error("[WebConference@RoomController::update] Failed to update guest link of room " + id, err);
                         handler.handle(new Either.Left<>(err.getMessage()));
                     });
-        }));
+        });
     }
 
     // Enabling the link during a session makes it valid for that session right away, when the session

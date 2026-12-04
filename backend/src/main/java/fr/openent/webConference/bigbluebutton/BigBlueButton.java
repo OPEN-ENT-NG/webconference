@@ -51,7 +51,7 @@ public class BigBlueButton implements RoomProvider {
 
     public static BigBlueButton newInstance(final Vertx vertx, final String source, final String appAddress, final JsonObject BBBConf) {
         BigBlueButton instance = new BigBlueButton();
-        instance.setHost(vertx, BBBConf.getString("host", ""));
+        instance.setHost(vertx, BBBConf.getString("host", ""), BBBConf.getBoolean("trust_all_certificates", false));
         instance.setSource(source);
         instance.setApiEndpoint(BBBConf.getString("api_endpoint", ""));
         instance.setSecret(BBBConf.getString("secret", ""));
@@ -79,6 +79,12 @@ public class BigBlueButton implements RoomProvider {
     }
 
     public void setHost(Vertx vertx, String host) {
+        setHost(vertx, host, false);
+    }
+
+    // trustAllCertificates is only for a BBB server behind a self-signed certificate: it accepts any
+    // certificate and host name, so whoever sits between the ENT and BBB can answer in its place.
+    public void setHost(Vertx vertx, String host, boolean trustAllCertificates) {
         this.host = host;
         try {
             URI uri = new URI(host);
@@ -90,8 +96,8 @@ public class BigBlueButton implements RoomProvider {
                     .setConnectTimeout(BBB_CONNECT_TIMEOUT_MS)
                     .setIdleTimeout(BBB_IDLE_TIMEOUT_SECONDS)
                     .setKeepAlive(true)
-                    .setVerifyHost(false)
-                    .setTrustAll(true);
+                    .setVerifyHost(!trustAllCertificates)
+                    .setTrustAll(trustAllCertificates);
             this.httpClient = vertx.createHttpClient(opts);
         } catch (URISyntaxException e) {
             e.printStackTrace();
@@ -126,7 +132,13 @@ public class BigBlueButton implements RoomProvider {
 
     private Document parseResponse(Buffer response) {
         try {
+            // BBB answers plain XML: refusing any DOCTYPE closes external entities (XXE) and entity expansion.
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+            factory.setXIncludeAware(false);
+            factory.setExpandEntityReferences(false);
             DocumentBuilder builder = factory.newDocumentBuilder();
             InputSource source = new InputSource(new StringReader(new String(response.getBytes())));
             Document xml = builder.parse(source);
