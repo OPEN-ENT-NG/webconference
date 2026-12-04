@@ -172,6 +172,12 @@ export const useStartStream = () =>
 export const useStopStream = () =>
   useMutation({ mutationFn: roomsService.stopStream });
 
+export const useJoinRoom = () =>
+  useMutation({
+    mutationFn: roomsService.join,
+    onSuccess: roomsService.openJoinTarget,
+  });
+
 export const useSendInvitation = () =>
   useMutation({
     mutationFn: ({

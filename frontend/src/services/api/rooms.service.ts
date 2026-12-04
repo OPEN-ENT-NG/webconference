@@ -13,6 +13,9 @@ import {
 // Status endpoints answer 204 with an empty body when the room has no active session.
 type NoContent = '';
 
+// The meeting, or the waiting or error page of the join window.
+type JoinTarget = { url: string };
+
 const createRoomsService = (baseURL: string) => ({
   getRooms() {
     return odeServices.http().get<Room[]>(`${baseURL}/rooms`);
@@ -42,7 +45,7 @@ const createRoomsService = (baseURL: string) => ({
   },
 
   endRoom(roomId: string) {
-    return odeServices.http().get<void>(`${baseURL}/rooms/${roomId}/end`);
+    return odeServices.http().post<void>(`${baseURL}/rooms/${roomId}/end`, {});
   },
 
   async isRunning(roomId: string): Promise<boolean> {
@@ -64,13 +67,13 @@ const createRoomsService = (baseURL: string) => ({
   startStream(roomId: string) {
     return odeServices
       .http()
-      .get<void>(`${baseURL}/rooms/${roomId}/stream/start`);
+      .post<void>(`${baseURL}/rooms/${roomId}/stream/start`, {});
   },
 
   stopStream(roomId: string) {
     return odeServices
       .http()
-      .get<void>(`${baseURL}/rooms/${roomId}/stream/stop`);
+      .post<void>(`${baseURL}/rooms/${roomId}/stream/stop`, {});
   },
 
   sendInvitation(roomId: string, invitation: Invitation) {
@@ -109,13 +112,24 @@ const createRoomsService = (baseURL: string) => ({
     return joinWindow;
   },
 
-  // Joining goes through a server redirect to BigBlueButton, so it must be a navigation, not an XHR.
+  // The page of the join window that joins the room, then opens the meeting.
   getJoinUrl(roomId: string) {
-    return `${baseURL}/rooms/${roomId}/join`;
+    return `${baseURL}/join/${roomId}`;
   },
 
-  // The waiting page already lives in the window opened to join. Replacing it keeps
-  // the back button of the meeting from landing on a page that would join again.
+  // A POST, so that the platform checks its XSRF token: joining may open a session.
+  join(roomId: string) {
+    return odeServices
+      .http()
+      .post<JoinTarget>(`${baseURL}/rooms/${roomId}/join`, {});
+  },
+
+  // The join window moves on without keeping the join page in its history:
+  // the back button of the meeting must not land on a page that would join again.
+  openJoinTarget({ url }: JoinTarget) {
+    window.location.replace(url);
+  },
+
   retryJoin(roomId: string) {
     window.location.replace(roomsService.getJoinUrl(roomId));
   },

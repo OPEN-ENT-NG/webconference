@@ -101,7 +101,7 @@ describe('Errors', () => {
 
   test('reports a session that cannot be ended and keeps it running', async () => {
     mockRoomsApi();
-    server.use(http.get(`${baseURL}/rooms/:id/end`, failWith(500)));
+    server.use(http.post(`${baseURL}/rooms/:id/end`, failWith(500)));
     const { user } = renderApp();
 
     const details = await findRoomDetails('Conseil de classe');

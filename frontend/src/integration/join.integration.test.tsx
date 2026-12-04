@@ -1,5 +1,6 @@
 import { act, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
+import { mockJoinUrl } from '~/mocks/rooms';
 import { server } from '~/mocks/server';
 import { baseURL } from '~/services/api/rooms.service';
 import { JOIN_POLL_DELAY_MS } from '~/services/queries/rooms.queries';
@@ -12,7 +13,7 @@ import {
 } from './renderApp';
 import { recordApiRequests } from './roomsApi';
 
-const JOIN_URL = '/webconference/rooms/room-1/join';
+const JOIN_URL = '/webconference/join/room-1';
 const STATUS_PATH = '/webconference/rooms/room-1/join/status';
 
 const countStatusChecks = (requests: { path: string }[]) =>
@@ -24,6 +25,61 @@ const mockJoinStatus = (isOpened: () => boolean) =>
       HttpResponse.json({ opened: isOpened() }),
     ),
   );
+
+describe('Joining a room from its link', () => {
+  test('joins the room with a POST and opens the meeting in place of the page', async () => {
+    const replace = stubLocationReplace();
+    const requests = recordApiRequests();
+    renderApp('/join/room-1');
+
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith(mockJoinUrl), {
+      timeout: ASYNC_TIMEOUT,
+    });
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(
+      requests.filter(
+        ({ path }) => path === '/webconference/rooms/room-1/join',
+      ),
+    ).toEqual([
+      { method: 'POST', path: '/webconference/rooms/room-1/join', body: {} },
+    ]);
+  });
+
+  test('offers to try again when the room cannot be joined', async () => {
+    const replace = stubLocationReplace();
+    server.use(
+      http.post(
+        `${baseURL}/rooms/:id/join`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const { user } = renderApp('/join/room-1');
+
+    expect(
+      await screen.findByText(
+        "La salle n'a pas pu être rejointe. Veuillez réessayer.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('navigation', { name: 'breadcrumb' }),
+    ).toHaveTextContent('Visioconférence');
+
+    server.use(
+      http.post(`${baseURL}/rooms/:id/join`, () =>
+        HttpResponse.json({ url: '/webconference/join/room-1/waiting' }),
+      ),
+    );
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+
+    await vi.waitFor(
+      () =>
+        expect(replace).toHaveBeenCalledWith(
+          '/webconference/join/room-1/waiting',
+        ),
+      { timeout: ASYNC_TIMEOUT },
+    );
+  });
+});
 
 describe('Waiting for a room to open', () => {
   afterEach(() => {
