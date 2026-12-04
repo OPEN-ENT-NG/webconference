@@ -1,7 +1,7 @@
 /*
- * Known bugs of the backend. Each check states the expected behaviour and fails as long as the bug is there.
- * The scenario has no threshold so that it does not block the CI: when a bug is fixed, move its check to the
- * scenario of its area.
+ * Bugs of the backend that are still open. Each check states the expected behaviour and fails as long as the bug
+ * is there. The scenario has no threshold so that it does not block the CI: when a bug is fixed, move its check to
+ * the blocking scenario of its area (the one with a checks threshold).
  */
 import { describe } from "https://jslib.k6.io/k6chaijs/4.3.4.0/index.js";
 import { check } from "k6";
@@ -15,14 +15,9 @@ import {
   pickActors,
 } from "../../../utils/_init-utils.ts";
 import {
-  createRoom,
   createRoomOrFail,
-  createStreaming,
   deleteRoom,
   getAllMyRoomRights,
-  getStructureOpenedRooms,
-  parseJson,
-  Room,
   uniqueName,
   updateRoom,
   webconfUrl,
@@ -63,41 +58,7 @@ export function setup(): InitData {
 export function testKnownBugs(data: InitData) {
   const actors: Actors = pickActors(data);
 
-  // BUG: StreamController.createStreaming is a WORKFLOW action, so the platform never runs its RoomFilter:
-  // any user with the stream workflow reaches any room (and gets its meeting information during a session).
-  describe("[Known-Bugs] Stream creation checks the rights on the room", () => {
-    login(actors.teacher);
-    const room = createRoomOrFail({
-      name: uniqueName("Room of someone else"),
-      structure: data.school.id,
-    });
-    login(actors.otherTeacher);
-    check(createStreaming(room.id), {
-      "Stream creation in a room with no share should be refused": (r) =>
-        r.status === 401,
-    });
-  });
-
-  // BUG: only the front end restricts the stream link to the allowed platforms (PeerTube): the API stores any link,
-  // to which BigBlueButton then pushes the stream of the session.
-  describe("[Known-Bugs] The stream link must be an allowed link", () => {
-    login(actors.teacher);
-    check(
-      createRoom({
-        name: uniqueName("Room streaming anywhere"),
-        structure: data.school.id,
-        allow_streaming: true,
-        streaming_link: "rtmp://stream.example.com/live",
-        streaming_key: "key",
-      }),
-      {
-        "Room with a stream link that is not allowed should be refused": (r) =>
-          r.status === 400,
-      },
-    );
-  });
-
-  // BUG: creation refuses an empty name, the update stores it.
+  // BUG: RoomController.create refuses an empty name, RoomController.update never checks it and stores it.
   describe("[Known-Bugs] An update cannot empty the room name", () => {
     login(actors.teacher);
     const room = createRoomOrFail({
@@ -107,28 +68,6 @@ export function testKnownBugs(data: InitData) {
     check(updateRoom(room.id, { name: "", structure: data.school.id }), {
       "Update with an empty name should be refused": (r) => r.status === 400,
     });
-  });
-
-  // BUG: the structure of a room is not checked against the structures of its owner. The owner of a room
-  // attached to another structure then reads the open rooms (and their owners) of that structure.
-  describe("[Known-Bugs] A room can only be attached to a structure of its owner", () => {
-    login(actors.teacher);
-    const res = createRoom({
-      name: uniqueName("Room in another structure"),
-      structure: data.otherSchool.id,
-    });
-    check(res, {
-      "Room attached to a structure of someone else should be refused": (r) =>
-        r.status !== 200,
-    });
-    const room = parseJson<Room>(res);
-    if (res.status === 200 && room) {
-      check(getStructureOpenedRooms(room.id), {
-        "Opened rooms of a structure of someone else should not be listed": (
-          r,
-        ) => r.status === 403,
-      });
-    }
   });
 
   // BUG: room_shares has no foreign key to room and DefaultRoomService.delete leaves the shares of the room.
@@ -170,12 +109,15 @@ export function testKnownBugs(data: InitData) {
     );
   });
 
-  // BUG: GuestController.join only reads the guest name from a form: a POST without form content type fails (500)
-  // instead of sending the guest back to the form.
+  // BUG: GuestController.join calls setExpectMultipart(true), which Vert.x 4 makes throw when the request has no
+  // form content type: the guest gets an error (or no answer) instead of being sent back to the form.
   describe("[Known-Bugs] A guest join without form is sent back to the form", () => {
     const token = unknownToken();
     check(
-      http.post(`${webconfUrl}/pub/${token}/join`, null, anonymousParams()),
+      http.post(`${webconfUrl}/pub/${token}/join`, null, {
+        ...anonymousParams(),
+        timeout: "10s",
+      }),
       {
         "Guest join without form should be sent back with the invalid name error":
           (r) =>

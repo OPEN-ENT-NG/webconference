@@ -14,10 +14,14 @@ import {
   findRoom,
   getRoom,
   GUEST_LINK_PATTERN,
+  isRefusedWith,
   listRoomsOrFail,
   parseJson,
+  PEERTUBE_STREAM_LINK,
   Room,
   RoomPayload,
+  STREAMING_LINK_NOT_ALLOWED,
+  STRUCTURE_NOT_ALLOWED,
   uniqueName,
   updateRoom,
   webconfUrl,
@@ -66,7 +70,7 @@ export function testRoomEdition(data: InitData) {
       structure: data.school.id,
       allow_waiting_room: true,
       allow_streaming: true,
-      streaming_link: "https://peertube.example.org/edited",
+      streaming_link: "rtmps://peertube.example.org/edited",
       streaming_key: "edited-key",
     });
     const updated = parseJson<Room>(res);
@@ -77,7 +81,7 @@ export function testRoomEdition(data: InitData) {
         updated?.allow_waiting_room === true,
       "Updated room should have the new streaming options": () =>
         updated?.allow_streaming === true &&
-        updated?.streaming_link === "https://peertube.example.org/edited" &&
+        updated?.streaming_link === "rtmps://peertube.example.org/edited" &&
         updated?.streaming_key === "edited-key",
       "Updated room should keep its owner": () =>
         updated?.owner === actors.teacher.id,
@@ -101,7 +105,7 @@ export function testRoomEdition(data: InitData) {
       structure: data.school.id,
       allow_waiting_room: true,
       allow_streaming: true,
-      streaming_link: "https://peertube.example.org/live",
+      streaming_link: PEERTUBE_STREAM_LINK,
       streaming_key: "key",
     });
     const res = updateRoom(room.id, {
@@ -191,9 +195,35 @@ export function testRoomEdition(data: InitData) {
           r.status === 400,
       },
     );
+    check(
+      updateRoom(room.id, {
+        name: uniqueName("Moved room"),
+        structure: data.otherSchool.id,
+      }),
+      {
+        "Update to a structure of someone else should be refused": (r) =>
+          isRefusedWith(r, STRUCTURE_NOT_ALLOWED),
+      },
+    );
+    check(
+      updateRoom(room.id, {
+        name: uniqueName("Streaming elsewhere"),
+        structure: data.school.id,
+        allow_streaming: true,
+        streaming_link: "rtmp://peertube@evil.example/live",
+        streaming_key: "key",
+      }),
+      {
+        "Update with a stream link that is not allowed should be refused": (
+          r,
+        ) => isRefusedWith(r, STREAMING_LINK_NOT_ALLOWED),
+      },
+    );
     check(parseJson<Room>(getRoom(room.id)), {
       "Refused updates should leave the room unchanged": (r) =>
-        r?.name === room.name,
+        r?.name === room.name &&
+        r?.structure === data.school.id &&
+        r?.allow_streaming !== true,
     });
   });
 

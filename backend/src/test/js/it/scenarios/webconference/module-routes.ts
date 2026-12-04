@@ -28,6 +28,7 @@ import {
   isRefusedWithoutSession,
   meetingEndedEvent,
   ModuleConfig,
+  parseJavaBoolean,
   postWebhook,
 } from "../../../utils/_webconference-utils.ts";
 
@@ -113,15 +114,22 @@ export function testModuleRoutes(data: InitData) {
     adminLogin();
     const res = getModuleConfig();
     const config = parseJson<ModuleConfig>(res);
+    const secrets = secretsOf(config?.bigbluebutton);
     check(res, {
       "Super administrator should read the module configuration": (r) =>
         r.status === 200 && !!config,
       "Module configuration should hide the BigBlueButton secrets": () =>
-        !!config &&
-        secretsOf(config.bigbluebutton).every(
-          (secret) => secret === MASKED_SECRET,
-        ),
+        !!config && secrets.every((secret) => secret === MASKED_SECRET),
     });
+    // The check above passes when it finds no secret: with a server configured, there must be one to mask.
+    if (data.videoProvider) {
+      check(secrets, {
+        "Module configuration should give the secret of the BigBlueButton server masked":
+          (found) =>
+            found.length > 0 &&
+            found.every((secret) => secret === MASKED_SECRET),
+      });
+    }
 
     login(actors.teacher);
     check(getModuleConfig(), {
@@ -144,10 +152,11 @@ export function testModuleRoutes(data: InitData) {
     }
     check(getAllowsPublic(), {
       "Public link flag should match the module configuration": (r) => {
-        const flag = parseJson<{ allow_public_link: unknown }>(r);
+        const flag = parseJson<{ allow_public_link?: unknown }>(r);
         return (
           r.status === 200 &&
-          String(flag?.allow_public_link) === String(data.publicLinkAllowed)
+          flag?.allow_public_link !== undefined &&
+          parseJavaBoolean(flag.allow_public_link) === data.publicLinkAllowed
         );
       },
     });
@@ -176,6 +185,15 @@ export function testModuleRoutes(data: InitData) {
           http.post(
             `${webconfUrl}/rooms/false`,
             JSON.stringify({ name: "Anonymous", structure: data.school.id }),
+            anonymousParams(),
+          ),
+      ],
+      [
+        "stream creation",
+        () =>
+          http.post(
+            `${webconfUrl}/stream/create/${roomId}`,
+            "{}",
             anonymousParams(),
           ),
       ],
@@ -221,12 +239,14 @@ export function testModuleRoutes(data: InitData) {
     }
   });
 
-  describe("[Module-Routes] The BigBlueButton webhook accepts any call without acting on it", () => {
+  // The webhook answers before reading the event: these checks prove the answer, not what it does with the event.
+  describe("[Module-Routes] The BigBlueButton webhook answers 204 to any call", () => {
     check(postWebhook("not an event"), {
-      "Webhook should ignore an unreadable event": (r) => r.status === 204,
+      "Webhook should answer 204 to an unreadable event": (r) =>
+        r.status === 204,
     });
     check(postWebhook(meetingEndedEvent(unknownRoomId())), {
-      "Webhook should ignore the end of an unknown meeting": (r) =>
+      "Webhook should answer 204 to the end of an unknown meeting": (r) =>
         r.status === 204,
     });
     check(http.get(`${webconfUrl}/Webhook`, anonymousParams()), {

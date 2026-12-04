@@ -17,6 +17,7 @@ import {
   getStructureOpenedRooms,
   joinRoom,
   parseJson,
+  PEERTUBE_STREAM_LINK,
   Room,
   startStream,
   stopStream,
@@ -62,7 +63,7 @@ function createStreamingRoom(data: InitData): Room {
     name: uniqueName("Session room"),
     structure: data.school.id,
     allow_streaming: true,
-    streaming_link: "https://peertube.example.org/live",
+    streaming_link: PEERTUBE_STREAM_LINK,
     streaming_key: "session-key",
   });
 }
@@ -172,6 +173,10 @@ export function testSessions(data: InitData) {
       check(stopStream(room.id), {
         [`${who} should not stop the stream`]: (r) => r.status === 401,
       });
+      check(createStreaming(room.id), {
+        [`${who} with the stream workflow should not create a stream`]: (r) =>
+          r.status === 401,
+      });
     }
     login(actors.relative);
     check(createStreaming(room.id), {
@@ -192,6 +197,10 @@ export function testSessions(data: InitData) {
     });
     check(endSession(room.id), {
       "Contributor should end a room without session": (r) => r.status === 204,
+    });
+    check(createStreaming(room.id), {
+      "Contributor should create a stream in a room without session": (r) =>
+        r.status === 204,
     });
   });
 

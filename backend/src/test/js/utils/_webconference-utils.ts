@@ -34,16 +34,18 @@ export function getAllowsPublic(): RefinedResponse<any> {
   return http.get(`${webconfUrl}/allowsPublic`, { headers: getHeaders() });
 }
 
+/** Reads a configuration flag like the module does, with Java's Boolean.parseBoolean. */
+export function parseJavaBoolean(value: unknown): boolean {
+  return String(value).toLowerCase() === "true";
+}
+
 export function isPublicLinkAllowed(): boolean {
   const res = getAllowsPublic();
   check(res, {
     "Getting the public link flag should be ok": (r) => r.status === 200,
   });
-  const flag = parseJson<{ allow_public_link: boolean | string }>(res);
-  return (
-    !!flag &&
-    (flag.allow_public_link === true || flag.allow_public_link === "true")
-  );
+  const flag = parseJson<{ allow_public_link?: unknown }>(res);
+  return parseJavaBoolean(flag?.allow_public_link);
 }
 
 export function getModuleConfig(): RefinedResponse<any> {
