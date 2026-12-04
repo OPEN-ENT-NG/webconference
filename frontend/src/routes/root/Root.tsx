@@ -6,8 +6,8 @@ import {
 } from '@edifice.io/react';
 import { Outlet } from 'react-router-dom';
 import { AppBreadcrumb } from '~/components/AppBreadcrumb/AppBreadcrumb';
-import { CreateRoomButton } from '~/features/rooms/CreateRoomButton/CreateRoomButton';
 import { RoomsProvider } from '~/features/rooms/RoomsProvider/RoomsProvider';
+import { HeaderActions } from './HeaderActions';
 
 export const Root = () => {
   const { init } = useEdificeClient();
@@ -15,9 +15,9 @@ export const Root = () => {
   if (!init) return <LoadingScreen position={false} />;
 
   return (
-    <Layout>
+    <Layout data-testid="root">
       <RoomsProvider>
-        <AppHeader render={() => <CreateRoomButton />}>
+        <AppHeader data-testid="root-header" render={() => <HeaderActions />}>
           <AppBreadcrumb />
         </AppHeader>
         <Outlet />

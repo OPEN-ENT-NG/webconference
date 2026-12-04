@@ -1,13 +1,14 @@
 import {
-  Button,
+  ButtonBeta,
   FormControl,
   FormText,
   Input,
   Label,
-  Modal,
+  ModalBeta,
 } from '@edifice.io/react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { useModalSize } from '~/hooks/useModalSize';
 import { useUserStructures } from '~/hooks/useUserStructures';
 import { Room } from '~/models/room';
 import {
@@ -25,12 +26,14 @@ type RoomFormModalProps = {
 };
 
 const FORM_ID = 'room-form';
+const NAME_ID = 'room-name';
 const NAME_ERROR_ID = 'room-name-error';
 
 export const RoomFormModal = ({ room, onClose }: RoomFormModalProps) => {
   const { t } = useTranslation('webconference');
   const { structures, hasSeveralStructures } = useUserStructures();
   const { submitRoom, isSubmitting } = useRoomFormSubmit(room, onClose);
+  const size = useModalSize('l');
   const {
     register,
     control,
@@ -42,30 +45,39 @@ export const RoomFormModal = ({ room, onClose }: RoomFormModalProps) => {
   });
 
   return (
-    <Modal id="room-form-modal" isOpen onModalClose={onClose}>
-      <Modal.Header onModalClose={onClose}>
+    <ModalBeta
+      id="room-form-modal"
+      data-testid="room-form-modal"
+      size={size}
+      isOpen
+      focusId={NAME_ID}
+      onModalClose={onClose}
+    >
+      <ModalBeta.Header onModalClose={onClose}>
         {room ? t('webconference.room.edit') : t('webconference.room.create')}
-      </Modal.Header>
-      <Modal.Body>
+      </ModalBeta.Header>
+      <ModalBeta.Body>
         {/* Errors show under their field rather than in the browser's own bubbles. */}
         <form
           id={FORM_ID}
+          data-testid="room-form-modal-form"
           noValidate
-          className="d-flex flex-column gap-24"
+          className="d-flex flex-column gap-12"
           onSubmit={handleSubmit(submitRoom)}
         >
           {hasSeveralStructures && (
             <RoomStructureField control={control} structures={structures} />
           )}
           <FormControl
-            id="room-name"
+            id={NAME_ID}
             isRequired
             status={errors.name ? 'invalid' : undefined}
           >
             <Label>{t('webconference.room.name')}</Label>
             <Input
+              data-testid="room-form-modal-name"
               type="text"
-              size="md"
+              size="lg"
               maxLength={ROOM_NAME_MAX_LENGTH}
               showCounter
               aria-invalid={!!errors.name}
@@ -76,7 +88,7 @@ export const RoomFormModal = ({ room, onClose }: RoomFormModalProps) => {
               })}
             />
             {errors.name && (
-              <div id={NAME_ERROR_ID}>
+              <div id={NAME_ERROR_ID} data-testid="room-form-modal-name-error">
                 <FormText>{errors.name.message}</FormText>
               </div>
             )}
@@ -88,20 +100,26 @@ export const RoomFormModal = ({ room, onClose }: RoomFormModalProps) => {
             allowStreaming={watch('allow_streaming')}
           />
         </form>
-      </Modal.Body>
-      <Modal.Footer>
-        <Button color="tertiary" variant="ghost" onClick={onClose}>
+      </ModalBeta.Body>
+      <ModalBeta.Footer>
+        <ButtonBeta
+          data-testid="room-form-modal-cancel"
+          variant="ghost"
+          color="tertiary"
+          onClick={onClose}
+        >
           {t('webconference.cancel')}
-        </Button>
-        <Button
+        </ButtonBeta>
+        <ButtonBeta
           type="submit"
           form={FORM_ID}
+          data-testid="room-form-modal-submit"
           isLoading={isSubmitting}
           disabled={isSubmitting}
         >
-          {room ? t('webconference.update') : t('webconference.create')}
-        </Button>
-      </Modal.Footer>
-    </Modal>
+          {room ? t('webconference.update') : t('webconference.room.submit')}
+        </ButtonBeta>
+      </ModalBeta.Footer>
+    </ModalBeta>
   );
 };

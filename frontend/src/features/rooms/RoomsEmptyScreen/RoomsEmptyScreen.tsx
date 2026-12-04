@@ -1,34 +1,45 @@
-import { Button, EmptyScreen, Heading } from '@edifice.io/react';
-import { IconPlus } from '@edifice.io/react/icons';
-import { Trans, useTranslation } from 'react-i18next';
-import illuVideoRecorder from '~/assets/illu-videorecorder.svg';
-import { useRoomModals } from '~/features/rooms/RoomsProvider/RoomsProvider';
-import { useWorkflowRights } from '~/hooks/useWorkflowRights';
+import illuVideoRecorder from '@images/emptyscreen/illu-videorecorder-neo.svg';
+import { Heading, Image, useBreakpoint } from '@edifice.io/react';
+import { useTranslation } from 'react-i18next';
+import { ROOMS_EMPTY_TITLE_ID } from '~/config/headings';
+import { CreateRoomButton } from '~/features/rooms/CreateRoomButton/CreateRoomButton';
+
+// EmptyScreen sizes its image as a square: this landscape illustration would get
+// blank bands above and below it, pushing the texts away from the mockup.
+const ILLUSTRATION_SIZE = { width: 250, height: 178 };
+const SMALL_ILLUSTRATION_SIZE = { width: 200, height: 142 };
 
 export const RoomsEmptyScreen = () => {
   const { t } = useTranslation('webconference');
-  const { canCreate } = useWorkflowRights();
-  const { openModal } = useRoomModals();
+  const { md } = useBreakpoint();
 
   return (
-    <div className="d-flex flex-column gap-16 align-items-center text-center mx-auto my-48 px-16">
-      <EmptyScreen imageSrc={illuVideoRecorder} size={200} />
-      {canCreate ? (
-        <>
-          <Heading level="h2" headingStyle="h3" className="text-secondary">
-            {t('webconference.rooms.title.empty')}
-          </Heading>
-          <p>
-            {/* The text holds a <br> tag. */}
-            <Trans i18nKey="webconference.rooms.empty" ns="webconference" />
-          </p>
-          <Button leftIcon={<IconPlus />} onClick={() => openModal('create')}>
-            {t('webconference.room.create')}
-          </Button>
-        </>
-      ) : (
-        <p>{t('webconference.rooms.empty.no.rights')}</p>
-      )}
+    <div
+      data-testid="rooms-empty-screen"
+      className="d-flex flex-column flex-grow-1 justify-content-md-center align-items-center gap-24 text-center py-16 py-md-32"
+    >
+      <Image
+        src={illuVideoRecorder}
+        alt=""
+        {...(md ? ILLUSTRATION_SIZE : SMALL_ILLUSTRATION_SIZE)}
+      />
+      {/* Focusable so the focus can land here once the last room is deleted. */}
+      <Heading
+        id={ROOMS_EMPTY_TITLE_ID}
+        data-testid="rooms-empty-screen-title"
+        level="h2"
+        headingStyle="h3"
+        tabIndex={-1}
+      >
+        {t('webconference.rooms.title.empty')}
+      </Heading>
+      <p
+        data-testid="rooms-empty-screen-description"
+        className="col-12 col-lg-6 mb-0"
+      >
+        {t('webconference.rooms.empty')}
+      </p>
+      <CreateRoomButton />
     </div>
   );
 };

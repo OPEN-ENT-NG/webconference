@@ -1,23 +1,11 @@
-import {
-  Alert,
-  Heading,
-  LoadingScreen,
-  Table,
-  VisuallyHidden,
-} from '@edifice.io/react';
-import { useId } from 'react';
+import { Alert, LoadingScreen, Table, VisuallyHidden } from '@edifice.io/react';
 import { useTranslation } from 'react-i18next';
 import { useWorkflowRights } from '~/hooks/useWorkflowRights';
 import { useGetStructureOpenedRooms } from '~/services/queries/rooms.queries';
-import { fillIndexedPlaceholders } from '~/utils/placeholders';
-
-// The conversation app still routes the AngularJS compose URL to its new editor.
-const getWriteMessageUrl = (userId: string) =>
-  `/conversation/conversation#/write-mail/${userId}/User`;
+import { WriteMessageLink } from './WriteMessageLink';
 
 export const StructureOpenedRooms = ({ roomId }: { roomId: string }) => {
   const { t } = useTranslation('webconference');
-  const headingId = useId();
   const { canWriteMessage } = useWorkflowRights();
   const {
     data: openedRooms,
@@ -28,23 +16,33 @@ export const StructureOpenedRooms = ({ roomId }: { roomId: string }) => {
   if (isPending) return <LoadingScreen />;
 
   if (isError) {
-    return <Alert type="danger">{t('webconference.opened.rooms.error')}</Alert>;
+    return (
+      <Alert type="danger" className="col-12 col-lg-6">
+        {t('webconference.opened.rooms.error')}
+      </Alert>
+    );
   }
 
   if (openedRooms.length === 0) return null;
 
   return (
-    <section aria-labelledby={headingId} className="w-100 text-start">
-      <Heading id={headingId} level="h3" headingStyle="h4" className="mb-12">
-        {t('webconference.opened.rooms')}
-      </Heading>
+    // One line per row, as in the mockup: on a narrow screen the table scrolls sideways instead.
+    <section
+      data-testid="structure-opened-rooms"
+      aria-label={t('webconference.opened.rooms')}
+      className="col-12 col-lg-6 text-start text-nowrap"
+    >
       <Table>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th scope="col">{t('webconference.user')}</Table.Th>
-            <Table.Th scope="col">{t('webconference.room.name')}</Table.Th>
+            <Table.Th scope="col" className="small">
+              {t('webconference.opened.rooms.organizer')}
+            </Table.Th>
+            <Table.Th scope="col" className="small">
+              {t('webconference.opened.rooms.room')}
+            </Table.Th>
             {canWriteMessage && (
-              <Table.Th scope="col">
+              <Table.Th scope="col" className="small">
                 <VisuallyHidden>
                   {t('webconference.write-message')}
                 </VisuallyHidden>
@@ -52,22 +50,18 @@ export const StructureOpenedRooms = ({ roomId }: { roomId: string }) => {
             )}
           </Table.Tr>
         </Table.Thead>
-        <Table.Tbody>
+        <Table.Tbody data-testid="structure-opened-rooms-rows">
           {openedRooms.map(({ id, displayName, roomName }) => (
-            <Table.Tr key={id}>
-              <Table.Td>{displayName}</Table.Td>
-              <Table.Td>{roomName}</Table.Td>
+            <Table.Tr key={id} data-testid="structure-opened-rooms-row">
+              <Table.Td data-testid="structure-opened-rooms-organizer">
+                {displayName}
+              </Table.Td>
+              <Table.Td data-testid="structure-opened-rooms-room">
+                {roomName}
+              </Table.Td>
               {canWriteMessage && (
                 <Table.Td>
-                  <a
-                    href={getWriteMessageUrl(id)}
-                    aria-label={fillIndexedPlaceholders(
-                      t('webconference.write-message.to'),
-                      [displayName],
-                    )}
-                  >
-                    {t('webconference.write-message')}
-                  </a>
+                  <WriteMessageLink userId={id} displayName={displayName} />
                 </Table.Td>
               )}
             </Table.Tr>

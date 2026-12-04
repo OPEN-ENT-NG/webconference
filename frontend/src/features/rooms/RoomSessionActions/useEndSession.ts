@@ -2,6 +2,7 @@ import { useToast } from '@edifice.io/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ERROR_TOAST_OPTIONS } from '~/config/toast';
 import { useRefetchRoomsLater } from '~/hooks/useRefetchRoomsLater';
 import { MeetingInfo, Room } from '~/models/room';
 import {
@@ -22,7 +23,10 @@ export const useEndSession = () => {
   const updateCachedRoom = useUpdateCachedRoom();
   const refetchRoomsLater = useRefetchRoomsLater();
   const endRoom = useEndRoom();
+  // Kept once the confirmation closes, so the modal keeps its message while it fades out.
   const [pendingEnd, setPendingEnd] = useState<PendingEnd | null>(null);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [hasEnded, setHasEnded] = useState(false);
 
   const checkMeeting = useMutation({
     mutationFn: async (room: Room) => {
@@ -41,27 +45,35 @@ export const useEndSession = () => {
         return;
       }
       setPendingEnd({ room, meetingInfo });
+      setHasEnded(false);
+      setIsConfirmOpen(true);
     },
-    onError: () => toast.error(t('webconference.room.end.error')),
+    onError: () =>
+      toast.error(t('webconference.room.end.error'), ERROR_TOAST_OPTIONS),
   });
 
+  // Only the open confirmation calls it, and it opens with the pending end set.
   const confirmEnd = () => {
-    if (!pendingEnd || endRoom.isPending) return;
-    const { room } = pendingEnd;
+    const { room } = pendingEnd!;
     endRoom.mutate(room.id, {
       onSuccess: () => {
         updateCachedRoom(room.id, { active_session: null, opener: null });
-        setPendingEnd(null);
+        setHasEnded(true);
+        setIsConfirmOpen(false);
       },
-      onError: () => toast.error(t('webconference.room.end.error')),
+      onError: () =>
+        toast.error(t('webconference.room.end.error'), ERROR_TOAST_OPTIONS),
     });
   };
 
   return {
     requestEnd: checkMeeting.mutate,
     isChecking: checkMeeting.isPending,
+    isConfirmOpen,
+    hasEnded,
     meetingInfo: pendingEnd?.meetingInfo ?? null,
+    isEnding: endRoom.isPending,
     confirmEnd,
-    cancelEnd: () => setPendingEnd(null),
+    cancelEnd: () => setIsConfirmOpen(false),
   };
 };

@@ -94,12 +94,6 @@ export const useGetShareConfig = () => useQuery(roomQueryOptions.shareConfig());
 
 export const useGetBookmarks = () => useQuery(roomQueryOptions.bookmarks());
 
-export const useGetMeetingInfo = (roomId: string) =>
-  useQuery(roomQueryOptions.meetingInfo(roomId));
-
-export const useGetMeetingRunning = (roomId: string) =>
-  useQuery(roomQueryOptions.running(roomId));
-
 export const useGetJoinable = (roomId: string) =>
   useQuery(roomQueryOptions.joinable(roomId));
 

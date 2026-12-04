@@ -1,4 +1,4 @@
-import { Button, Heading, Layout } from '@edifice.io/react';
+import { ButtonBeta, Heading, Layout } from '@edifice.io/react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useRouteError } from 'react-router-dom';
 
@@ -14,14 +14,19 @@ export const PageError = () => {
     window.history.length > 1 ? navigate(-1) : navigate('/');
 
   return (
-    <Layout>
+    <Layout data-testid="page-error">
       <div className="d-flex flex-column gap-16 align-items-center mt-64">
-        <Heading level="h2" headingStyle="h2" className="text-secondary">
+        <Heading
+          data-testid="page-error-title"
+          level="h1"
+          headingStyle="h2"
+          className="text-secondary"
+        >
           {t('oops')}
         </Heading>
-        <Button color="primary" onClick={goBack}>
+        <ButtonBeta data-testid="page-error-back" onClick={goBack}>
           {t('back')}
-        </Button>
+        </ButtonBeta>
       </div>
     </Layout>
   );

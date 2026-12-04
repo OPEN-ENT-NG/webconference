@@ -1,10 +1,13 @@
 import {
+  ButtonBeta,
   Checkbox,
   FormControl,
   FormText,
   Input,
   Label,
 } from '@edifice.io/react';
+import { IconHide, IconSee } from '@edifice.io/react/icons';
+import { ReactNode, useState } from 'react';
 import {
   Control,
   Controller,
@@ -43,6 +46,7 @@ export const RoomFormOptions = ({
   const { t } = useTranslation('webconference');
   const { canStream } = useWorkflowRights();
   const { data: allowPublicLink } = useGetAllowsPublic();
+  const [isKeyVisible, setIsKeyVisible] = useState(false);
 
   const validateStreamingLink = (link: string) => {
     if (!link.trim()) return t('webconference.room.streaming.link.required');
@@ -61,6 +65,7 @@ export const RoomFormOptions = ({
       control={control}
       render={({ field }) => (
         <Checkbox
+          data-testid={`room-form-options-${name.replace(/_/g, '-')}`}
           name={field.name}
           label={label}
           checked={field.value}
@@ -75,8 +80,11 @@ export const RoomFormOptions = ({
     name: StreamingFieldName,
     label: string,
     validate: (value: string) => string | true,
+    type = 'text',
+    action?: ReactNode,
   ) => {
     const errorId = `room-${name}-error`;
+    const testId = `room-form-options-${name.replace(/_/g, '-')}`;
     const error = errors[name];
     return (
       <FormControl
@@ -85,15 +93,21 @@ export const RoomFormOptions = ({
         status={error ? 'invalid' : undefined}
       >
         <Label>{label}</Label>
-        <Input
-          type="text"
-          size="md"
-          aria-invalid={!!error}
-          aria-describedby={error ? errorId : undefined}
-          {...register(name, { validate })}
-        />
+        <div className="d-flex align-items-center gap-8">
+          <Input
+            data-testid={testId}
+            type={type}
+            size="lg"
+            // Browsers ignore "off" on password fields and would fill in the user's saved password.
+            autoComplete={type === 'password' ? 'new-password' : undefined}
+            aria-invalid={!!error}
+            aria-describedby={error ? errorId : undefined}
+            {...register(name, { validate })}
+          />
+          {action}
+        </div>
         {error && (
-          <div id={errorId}>
+          <div id={errorId} data-testid={`${testId}-error`}>
             <FormText>{error.message}</FormText>
           </div>
         )}
@@ -102,38 +116,51 @@ export const RoomFormOptions = ({
   };
 
   return (
-    <fieldset className="d-flex flex-column gap-12">
-      <legend className="body fw-bold mb-0">
-        {t('webconference.room.options')}
-      </legend>
+    <fieldset
+      data-testid="room-form-options"
+      className="d-flex flex-column gap-12"
+    >
+      <legend className="h4 mb-12">{t('webconference.room.options')}</legend>
+      {renderCheckbox(
+        'allow_waiting_room',
+        t('webconference.room.generate.waiting.room'),
+      )}
       {allowPublicLink &&
         renderCheckbox(
           'guest_link_enabled',
           t('webconference.room.guest.link.enable'),
         )}
-      {renderCheckbox(
-        'allow_waiting_room',
-        t('webconference.room.generate.waiting.room'),
-      )}
       {canStream &&
         renderCheckbox(
           'allow_streaming',
           t('webconference.room.generate.streaming'),
         )}
-      {canStream && allowStreaming && (
-        <div className="d-flex flex-column gap-12 ps-32">
-          {renderStreamingField(
-            'streaming_link',
-            t('webconference.room.generate.streaming.link'),
-            validateStreamingLink,
-          )}
-          {renderStreamingField(
-            'streaming_key',
-            t('webconference.room.generate.streaming.key'),
-            validateStreamingKey,
-          )}
-        </div>
-      )}
+      {canStream &&
+        allowStreaming &&
+        renderStreamingField(
+          'streaming_link',
+          t('webconference.room.generate.streaming.link'),
+          validateStreamingLink,
+        )}
+      {canStream &&
+        allowStreaming &&
+        renderStreamingField(
+          'streaming_key',
+          t('webconference.room.generate.streaming.key'),
+          validateStreamingKey,
+          isKeyVisible ? 'text' : 'password',
+          <ButtonBeta
+            data-testid="room-form-options-streaming-key-toggle"
+            variant="ghost"
+            color="tertiary"
+            leftIcon={isKeyVisible ? <IconHide /> : <IconSee />}
+            aria-label={t('webconference.room.streaming.key.show')}
+            aria-pressed={isKeyVisible}
+            aria-controls="room-streaming_key"
+            className="flex-shrink-0"
+            onClick={() => setIsKeyVisible((isVisible) => !isVisible)}
+          />,
+        )}
     </fieldset>
   );
 };

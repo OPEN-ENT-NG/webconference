@@ -1,7 +1,8 @@
-import illuError from '@images/emptyscreen/illu-error.svg';
-import { EmptyScreen } from '@edifice.io/react';
+import { Heading } from '@edifice.io/react';
+import { IconInfoCircle } from '@edifice.io/react/icons';
 import { useTranslation } from 'react-i18next';
 import { LoaderFunctionArgs, useLoaderData, useParams } from 'react-router-dom';
+import { JoinStatusIcon } from '~/features/join/JoinStatusIcon/JoinStatusIcon';
 import { StructureOpenedRooms } from '~/features/join/StructureOpenedRooms/StructureOpenedRooms';
 
 // Codes sent by the join route, mapped to the texts of the former server pages.
@@ -32,13 +33,26 @@ export const JoinErrorPage = () => {
   const messageKey = MESSAGE_KEYS[code];
 
   return (
-    <div className="d-flex flex-column gap-24 align-items-center text-center mx-auto my-48 px-16">
-      <EmptyScreen
-        imageSrc={illuError}
-        size={200}
-        title={t(`${messageKey}.message`)}
-        text={t(`${messageKey}.description`)}
-      />
+    <div
+      data-testid="join-error-page"
+      className="d-flex flex-column align-items-center gap-32 text-center py-32"
+    >
+      <div className="d-flex flex-column align-items-center gap-16 w-100">
+        <JoinStatusIcon icon={IconInfoCircle} />
+        <Heading
+          data-testid="join-error-page-title"
+          level="h2"
+          headingStyle="h3"
+        >
+          {t(`${messageKey}.message`)}
+        </Heading>
+        <p
+          data-testid="join-error-page-description"
+          className="col-12 col-lg-6 mb-0"
+        >
+          {t(`${messageKey}.description`)}
+        </p>
+      </div>
       {code === 'tooManySessionsPerStructure' && (
         <StructureOpenedRooms roomId={roomId} />
       )}

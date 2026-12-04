@@ -1,11 +1,16 @@
-import { ConfirmModal } from '@edifice.io/react';
+import { IconRecordStop } from '@edifice.io/react/icons';
 import { TFunction } from 'i18next';
+import { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ConfirmationModal } from '~/features/rooms/ConfirmationModal/ConfirmationModal';
 import { MeetingInfo } from '~/models/room';
 import { fillIndexedPlaceholders } from '~/utils/placeholders';
 
 type EndSessionModalProps = {
+  isOpen: boolean;
   meetingInfo: MeetingInfo | null;
+  isEnding: boolean;
+  returnFocusRef: RefObject<HTMLElement>;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -36,22 +41,30 @@ export const getEndSessionMessage = (
 };
 
 export const EndSessionModal = ({
+  isOpen,
   meetingInfo,
+  isEnding,
+  returnFocusRef,
   onConfirm,
   onCancel,
 }: EndSessionModalProps) => {
   const { t } = useTranslation('webconference');
 
   return (
-    <ConfirmModal
+    <ConfirmationModal
       id="end-session-modal"
-      isOpen={!!meetingInfo}
-      header={t('webconference.session.end')}
-      body={meetingInfo && getEndSessionMessage(t, meetingInfo)}
-      okText={t('webconference.session.end')}
-      koText={t('webconference.cancel')}
-      onSuccess={onConfirm}
+      data-testid="end-session-modal"
+      isOpen={isOpen}
+      title={t('webconference.session.end.title')}
+      confirmLabel={t('webconference.session.end')}
+      confirmIcon={<IconRecordStop />}
+      isDestructive
+      isConfirming={isEnding}
+      returnFocusRef={returnFocusRef}
+      onConfirm={onConfirm}
       onCancel={onCancel}
-    />
+    >
+      {meetingInfo && getEndSessionMessage(t, meetingInfo)}
+    </ConfirmationModal>
   );
 };

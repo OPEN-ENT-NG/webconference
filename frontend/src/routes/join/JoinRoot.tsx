@@ -14,8 +14,8 @@ export const JoinRoot = () => {
   if (!init) return <LoadingScreen position={false} />;
 
   return (
-    <Layout>
-      <AppHeader>
+    <Layout data-testid="join-root">
+      <AppHeader data-testid="join-root-header">
         <AppBreadcrumb />
       </AppHeader>
       <Outlet />

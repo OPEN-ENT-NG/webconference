@@ -1,20 +1,15 @@
-import { AppIcon, Card, Tooltip } from '@edifice.io/react';
-import { IconHourglass, IconRecord, IconUsers } from '@edifice.io/react/icons';
-import { ComponentType, SVGProps } from 'react';
+import { Card, Tooltip } from '@edifice.io/react';
+import { IconRecordVideo } from '@edifice.io/react/icons';
 import { useTranslation } from 'react-i18next';
 import { Room } from '~/models/room';
 import { hasActiveSession } from '~/utils/room';
+import { useRoomIndicators } from './useRoomIndicators';
 
 type RoomCardProps = {
   room: Room;
   isSelected: boolean;
   structureName?: string;
   onSelect: (roomId: string) => void;
-};
-
-type RoomFeature = {
-  label: string;
-  Icon: ComponentType<SVGProps<SVGSVGElement>>;
 };
 
 export const RoomCard = ({
@@ -24,68 +19,61 @@ export const RoomCard = ({
   onSelect,
 }: RoomCardProps) => {
   const { t } = useTranslation('webconference');
-
-  const features: RoomFeature[] = [];
-  if (room.allow_waiting_room) {
-    features.push({
-      label: t('webconference.room.waiting.room.enabled'),
-      Icon: IconHourglass,
-    });
-  }
-  if (room.collab) {
-    features.push({ label: t('webconference.room.shared'), Icon: IconUsers });
-  }
-  if (room.allow_streaming) {
-    features.push({
-      label: t('webconference.room.tooltip.streaming'),
-      Icon: IconRecord,
-    });
-  }
+  const indicators = useRoomIndicators(room);
+  const subtitle = hasActiveSession(room)
+    ? t('webconference.session.active')
+    : structureName;
 
   return (
-    <Card
-      isSelectable={false}
-      isSelected={isSelected}
-      onClick={() => onSelect(room.id)}
-      className={`rounded-3 ${isSelected ? 'bg-primary-200 border-primary' : ''}`}
-    >
-      <Card.Body space="16">
-        <div className="position-relative flex-shrink-0">
-          <AppIcon
-            app="visioconf"
-            iconFit="ratio"
-            size="48"
-            variant="rounded"
-          />
-          {hasActiveSession(room) && (
-            <span className="position-absolute top-0 start-100 translate-middle p-4 bg-success border border-white rounded-circle">
-              <span className="visually-hidden">
-                {t('webconference.session.active')}
-              </span>
-            </span>
-          )}
-        </div>
-        <div className="flex-fill overflow-hidden">
-          <Card.Title className="mb-0">{room.name}</Card.Title>
-          {structureName && <Card.Text>{structureName}</Card.Text>}
-        </div>
-        {features.length > 0 && (
-          // Raised above the card's full-size click target so the tooltips receive hover.
-          <div className="d-flex gap-8 text-gray-700 position-relative z-2">
-            {features.map(({ label, Icon }) => (
-              <Tooltip key={label} message={label} placement="top">
-                <Icon
-                  role="img"
-                  aria-hidden={false}
-                  aria-label={label}
-                  width={20}
-                  height={20}
-                />
-              </Tooltip>
-            ))}
+    <div data-testid="room-card">
+      <Card isSelectable={false} isClickable={false} isSelected={isSelected}>
+        <Card.Body space="8">
+          <span className="d-flex p-8 bg-white rounded-3 flex-shrink-0">
+            <IconRecordVideo width={20} height={20} />
+          </span>
+          <div className="flex-fill overflow-hidden">
+            <Card.Title className="mb-0">
+              {/* Card's own click target cannot be named: the room name is the card's control,
+                  stretched over the whole card. */}
+              <button
+                data-testid="room-card-select"
+                type="button"
+                aria-current={isSelected ? 'true' : undefined}
+                className="stretched-link d-block w-100 p-0 border-0 bg-transparent text-reset text-start text-truncate fw-normal"
+                onClick={() => onSelect(room.id)}
+              >
+                {room.name}
+              </button>
+            </Card.Title>
+            {subtitle && <Card.Text className="caption">{subtitle}</Card.Text>}
           </div>
-        )}
-      </Card.Body>
-    </Card>
+          {indicators.length > 0 && (
+            // Raised above the stretched room button so the tooltips receive hover.
+            <div
+              data-testid="room-card-indicators"
+              className="d-flex flex-column gap-8 position-relative z-2"
+            >
+              {indicators.map(({ label, Icon, className, isDecorative }) => (
+                <Tooltip
+                  key={label}
+                  data-testid="room-card-indicator"
+                  message={label}
+                  placement="top"
+                >
+                  <Icon
+                    role={isDecorative ? undefined : 'img'}
+                    aria-hidden={isDecorative}
+                    aria-label={isDecorative ? undefined : label}
+                    width={16}
+                    height={16}
+                    className={className}
+                  />
+                </Tooltip>
+              ))}
+            </div>
+          )}
+        </Card.Body>
+      </Card>
+    </div>
   );
 };

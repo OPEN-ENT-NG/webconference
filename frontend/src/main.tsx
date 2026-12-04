@@ -2,10 +2,10 @@ import React from 'react';
 
 import { createRoot } from 'react-dom/client';
 
-import { EdificeThemeProvider } from '@edifice.io/react';
 import { RouterProvider } from 'react-router-dom';
 import './i18n';
 import { Providers } from './providers';
+import { AppThemeProvider } from './providers/AppThemeProvider';
 import { router } from './routes';
 
 import '@edifice.io/bootstrap/dist/index.css';
@@ -21,8 +21,8 @@ if (import.meta.env.DEV) {
 
 root.render(
   <Providers>
-    <EdificeThemeProvider>
+    <AppThemeProvider>
       <RouterProvider router={router()} />
-    </EdificeThemeProvider>
+    </AppThemeProvider>
   </Providers>,
 );
