@@ -14,9 +14,10 @@ esac
 done
 
 if [ "$#" -lt 1 ]; then
-  echo "Usage: $0 <clean|init|build|linkDependencies|cleanDependencies>"
+  echo "Usage: $0 <clean|init|test|build|linkDependencies|cleanDependencies>"
   echo "Example: $0 clean"
   echo "Example: $0 init"
+  echo "Example: $0 test"
   echo "Example: $0 build"
   exit 1
 fi
@@ -40,6 +41,20 @@ init() {
     pnpm install
   else
     docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm install"
+  fi
+}
+
+# Unit tests with their 100% coverage thresholds, then the integration tests.
+test () {
+  if [ "$NO_DOCKER" = "true" ] ; then
+    pnpm test:unit:coverage && pnpm test:integration
+  else
+    docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm test:unit:coverage && pnpm test:integration"
+  fi
+  status=$?
+  if [ $status != 0 ];
+  then
+    exit $status
   fi
 }
 
@@ -97,6 +112,9 @@ do
       ;;
     init)
       init
+      ;;
+    test)
+      test
       ;;
     build)
       build

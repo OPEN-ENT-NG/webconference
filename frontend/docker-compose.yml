@@ -5,3 +5,5 @@ services:
     volumes:
       - ./:/home/node/app
       - ~/.pnpm:/.pnpm
+      # The tests read the French texts from the backend, next to the app as in the repository.
+      - ../backend/src/main/resources/i18n:/home/node/backend/src/main/resources/i18n:ro
