@@ -1,0 +1,33 @@
+{
+  "name": "@edifice.io/webconference-tests",
+  "version": "1.0.0-develop",
+  "description": "Integration tests of the webconference module with K6.",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com:OPEN-ENT-NG/webconference"
+  },
+  "author": "Edifice",
+  "license": "AGPL-3.0",
+  "packageManager": "pnpm@9.12.2",
+  "engines": {
+    "node": ">=18"
+  },
+  "engineStrict": true,
+  "type": "module",
+  "files": [
+    "**/*.ts"
+  ],
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "format": "pnpm run format:write && pnpm run format:check",
+    "format:check": "prettier --check \"it/**/*.ts\" \"utils/**/*.ts\" \"types/**/*.ts\"",
+    "format:write": "prettier --write \"it/**/*.ts\" \"utils/**/*.ts\" \"types/**/*.ts\""
+  },
+  "devDependencies": {
+    "@types/k6": "^1.4.0",
+    "@types/node": "^20.11.21",
+    "edifice-k6-commons": "develop",
+    "prettier": "^3.2.5",
+    "typescript": "^5.2.2"
+  }
+}

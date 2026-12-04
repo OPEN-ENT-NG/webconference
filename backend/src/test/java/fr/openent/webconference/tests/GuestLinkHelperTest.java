@@ -51,6 +51,16 @@ public class GuestLinkHelperTest {
     }
 
     @Test
+    public void hiddenCharactersDoNotCountInTheLengthLimit() {
+        assertEquals(repeat('a', 64), GuestLinkHelper.sanitizeName("‮" + repeat('a', 64) + "⁦‏"));
+    }
+
+    @Test
+    public void generatedTokensAreNotRepeated() {
+        assertFalse(GuestLinkHelper.generateToken().equals(GuestLinkHelper.generateToken()));
+    }
+
+    @Test
     public void tokenMustBe43Base64UrlCharacters() {
         assertTrue(GuestLinkHelper.isValidToken(repeat('a', 40) + "_-9"));
         assertFalse(GuestLinkHelper.isValidToken(null));

@@ -14,6 +14,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mockito;
 
+import java.util.Collections;
+
 // Only the branches that need no database: the ones that renew a link are covered by the acceptance tests.
 @RunWith(VertxUnitRunner.class)
 public class DefaultGuestLinkServiceTest {
@@ -86,6 +88,30 @@ public class DefaultGuestLinkServiceTest {
     public void linkIsNotBoundWithoutActiveSession(TestContext ctx) {
         service.bindToRunningSession(room(true, null, null), provider).onComplete(ctx.asyncAssertSuccess(bound ->
                 ctx.assertFalse(bound)));
+    }
+
+    @Test
+    public void roomWithoutTheGuestLinkFlagIsNeverBound(TestContext ctx) {
+        JsonObject room = room(true, SESSION, null);
+        room.remove("guest_link_enabled");
+
+        service.bindToRunningSession(room, provider).onComplete(ctx.asyncAssertSuccess(bound -> {
+            ctx.assertFalse(bound);
+            Mockito.verifyZeroInteractions(provider);
+        }));
+    }
+
+    @Test
+    public void bindingFailsWhenTheProviderCannotTellTheSessionState(TestContext ctx) {
+        Mockito.when(provider.getMeetingStatus(SESSION)).thenReturn(Future.failedFuture("BBB unreachable"));
+
+        service.bindToRunningSession(room(true, SESSION, null), provider).onComplete(ctx.asyncAssertFailure());
+    }
+
+    @Test
+    public void noRoomHasNoLink(TestContext ctx) {
+        service.findLinks(Collections.emptyList()).onComplete(ctx.asyncAssertSuccess(links ->
+                ctx.assertTrue(links.isEmpty())));
     }
 
     @Test
