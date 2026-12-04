@@ -110,12 +110,23 @@ public class RoomControllerJoinTest extends RoomControllerTestBase {
 
     @Test
     public void roomAllowingStreamingStreamsToItsKey(TestContext ctx) {
-        room.put("allow_streaming", true).put("streaming_link", "rtmp://stream.example.com/live").put("streaming_key", "key-1");
+        room.put("allow_streaming", true).put("streaming_link", "rtmp://peertube.example.org/live").put("streaming_key", "key-1");
 
         join().onComplete(ctx.asyncAssertSuccess(reply -> {
             verify(provider).create(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyString(),
-                    anyBoolean(), eq("rtmp://stream.example.com/live/key-1"), any());
+                    anyBoolean(), eq("rtmp://peertube.example.org/live/key-1"), any());
             verify(sessionService).create(anyString(), anyString(), anyString(), anyBoolean(), eq(true), any());
+        }));
+    }
+
+    @Test
+    public void roomSavedWithAStreamThatIsNotAllowedStartsWithoutStreaming(TestContext ctx) {
+        room.put("allow_streaming", true).put("streaming_link", "rtmp://evil.example/peertube").put("streaming_key", "key-1");
+
+        join().onComplete(ctx.asyncAssertSuccess(reply -> {
+            verify(provider).create(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyString(),
+                    anyBoolean(), isNull(), any());
+            verify(sessionService).create(anyString(), anyString(), anyString(), anyBoolean(), eq(false), any());
         }));
     }
 
