@@ -126,6 +126,21 @@ export default ({ mode }: { mode: string }) => {
       coverage: {
         reportsDirectory: './coverage/webconference',
         provider: 'v8',
+        include: ['src/**/*.{ts,tsx}'],
+        // The entry point only mounts the app, and the mocks and integration helpers are test code.
+        exclude: [
+          'src/main.tsx',
+          'src/mocks/**',
+          'src/integration/**',
+          'src/**/*.test.{ts,tsx}',
+          'src/**/*.d.ts',
+        ],
+        thresholds: {
+          statements: 100,
+          branches: 100,
+          functions: 100,
+          lines: 100,
+        },
       },
       server: {
         deps: {

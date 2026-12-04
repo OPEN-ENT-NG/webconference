@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { mockUserInfo } from '~/mocks/handlers';
 import { renderWithRooms } from '~/mocks/render';
 import { mockRooms } from '~/mocks/rooms';
 import { server } from '~/mocks/server';
@@ -18,11 +19,8 @@ const mockRunning = (running: boolean) =>
 const renderPage = async (roomName: string) => {
   const user = userEvent.setup();
   renderWithRooms(<RoomsPage />);
-  const list = await screen.findByRole('list');
-  const item = within(list)
-    .getAllByRole('listitem')
-    .find((listItem) => listItem.textContent?.includes(roomName))!;
-  await user.click(within(item).getByRole('button'));
+  const list = await screen.findByRole('list', { name: /^Mes salles/ });
+  await user.click(within(list).getByRole('button', { name: roomName }));
   return { user, details: screen.getByRole('region', { name: roomName }) };
 };
 
@@ -60,12 +58,32 @@ describe('starting or joining a session', () => {
     expect(
       await within(details).findByText('Séance en cours'),
     ).toBeInTheDocument();
+    expect(within(details).getByText('1 séance')).toBeInTheDocument();
     expect(
-      within(details).getByText('Salle ouverte par fake.user · 1 séance'),
+      within(details).getByText('Lancé par fake.user'),
     ).toBeInTheDocument();
     expect(
       within(details).getByRole('button', { name: 'Rejoindre' }),
     ).toBeInTheDocument();
+  });
+
+  test('names no opener when the session user has no username', async () => {
+    mockRunning(false);
+    server.use(
+      http.get('/auth/oauth2/userinfo', () =>
+        HttpResponse.json({ ...mockUserInfo, username: undefined }),
+      ),
+    );
+    const { user, details } = await renderPage('Réunion parents-professeurs');
+
+    await user.click(
+      within(details).getByRole('button', { name: 'Démarrer la séance' }),
+    );
+
+    expect(
+      await within(details).findByText('Séance en cours'),
+    ).toBeInTheDocument();
+    expect(within(details).queryByText(/Lancé par/)).not.toBeInTheDocument();
   });
 
   test('warns that someone else already opened the room and reloads it', async () => {
@@ -129,9 +147,7 @@ describe('starting or joining a session', () => {
         'Le navigateur a bloqué la fenêtre de la séance. Autorisez les fenêtres pour ce site, puis réessayez.',
       ),
     ).toBeInTheDocument();
-    expect(
-      within(details).getByText('Aucune séance en cours'),
-    ).toBeInTheDocument();
+    expect(within(details).getByText('Séance non lancée')).toBeInTheDocument();
   });
 
   test('joins the running session without counting a new one', async () => {
@@ -146,9 +162,7 @@ describe('starting or joining a session', () => {
       expect(joinWindow.location.href).toBe('/webconference/rooms/room-1/join'),
     );
     expect(
-      within(details).getByText(
-        "Salle d'attente activée · Salle ouverte par Fake User · 3 séances",
-      ),
+      within(details).getByText("Salle d'attente activée · 3 séances"),
     ).toBeInTheDocument();
   });
 });
@@ -168,16 +182,46 @@ describe('streaming', () => {
     const { user, details } = await renderPage('Conseil de classe');
 
     await user.click(
-      within(details).getByRole('button', { name: 'Lancer le stream' }),
+      within(details).getByRole('button', { name: 'Démarrer le streaming' }),
     );
     await user.click(
-      await within(details).findByRole('button', { name: 'Arrêter le stream' }),
+      await within(details).findByRole('button', {
+        name: 'Arrêter le streaming',
+      }),
     );
 
     expect(
-      await within(details).findByRole('button', { name: 'Lancer le stream' }),
+      await within(details).findByRole('button', {
+        name: 'Démarrer le streaming',
+      }),
     ).toBeInTheDocument();
     expect(streamCalls).toEqual(['start', 'stop']);
+  });
+});
+
+describe('streaming failures', () => {
+  test('reports a stream that cannot be started and keeps offering it', async () => {
+    server.use(
+      http.get(`${baseURL}/rooms`, () =>
+        HttpResponse.json([{ ...mockRooms[0], allow_streaming: true }]),
+      ),
+      http.get(
+        `${baseURL}/rooms/:id/stream/start`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const { user, details } = await renderPage('Conseil de classe');
+
+    await user.click(
+      within(details).getByRole('button', { name: 'Démarrer le streaming' }),
+    );
+
+    expect(
+      await screen.findByText("Le stream n'a pas pu être lancé ou arrêté."),
+    ).toBeInTheDocument();
+    expect(
+      within(details).getByRole('button', { name: 'Démarrer le streaming' }),
+    ).toBeEnabled();
   });
 });
 
@@ -193,17 +237,17 @@ describe('ending a session', () => {
     [
       '1',
       '1',
-      'Il y a 1 utilisateur connecté, dont 1 modérateur. Êtes-vous sûr(e) de vouloir fermer cette salle ?',
+      '1 participant, dont 1 modérateur, est encore connecté. Terminer la séance le déconnectera.',
     ],
     [
       '4',
       '1',
-      'Il y a 4 utilisateurs connectés, dont 1 modérateur. Êtes-vous sûr(e) de vouloir fermer cette salle ?',
+      '4 participants, dont 1 modérateur, sont encore connectés. Terminer la séance les déconnectera tous.',
     ],
     [
       '5',
       '2',
-      'Il y a 5 utilisateurs connectés, dont 2 modérateurs. Êtes-vous sûr(e) de vouloir fermer cette salle ?',
+      '5 participants, dont 2 modérateurs, sont encore connectés. Terminer la séance les déconnectera tous.',
     ],
   ])(
     'asks a confirmation for %s participant(s) and %s moderator(s)',
@@ -215,8 +259,10 @@ describe('ending a session', () => {
         within(details).getByRole('button', { name: 'Terminer la séance' }),
       );
 
-      const dialog = await screen.findByRole('dialog');
-      expect(within(dialog).getByText(message)).toBeInTheDocument();
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Terminer la séance ?',
+      });
+      expect(dialog).toHaveAccessibleDescription(message);
     },
   );
 
@@ -248,8 +294,61 @@ describe('ending a session', () => {
 
     await vi.waitFor(() => expect(endedRoomId).toBe('room-1'));
     expect(
-      await within(details).findByText('Aucune séance en cours'),
+      await within(details).findByText('Séance non lancée'),
     ).toBeInTheDocument();
+  });
+
+  test('keeps its message while closing and gives the focus back to the end button', async () => {
+    const { user, details } = await renderPage('Conseil de classe');
+    const endButton = within(details).getByRole('button', {
+      name: 'Terminer la séance',
+    });
+
+    await user.click(endButton);
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Terminer la séance ?',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+
+    expect(dialog).toHaveAccessibleDescription(
+      '4 participants, dont 1 modérateur, sont encore connectés. Terminer la séance les déconnectera tous.',
+    );
+    expect(endButton).toHaveFocus();
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+  });
+
+  test('gives the focus to the start button once the session ended', async () => {
+    let ended = false;
+    server.use(
+      http.get(`${baseURL}/rooms/:id/end`, () => {
+        ended = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.get(`${baseURL}/rooms`, () =>
+        HttpResponse.json(
+          ended
+            ? [{ ...mockRooms[0], active_session: null, opener: null }]
+            : mockRooms,
+        ),
+      ),
+    );
+    const { user, details } = await renderPage('Conseil de classe');
+
+    await user.click(
+      within(details).getByRole('button', { name: 'Terminer la séance' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Terminer la séance' }),
+    );
+
+    await vi.waitFor(() =>
+      expect(
+        within(details).getByRole('button', { name: 'Démarrer la séance' }),
+      ).toHaveFocus(),
+    );
   });
 
   test('reports a session that already ended', async () => {
@@ -264,6 +363,52 @@ describe('ending a session', () => {
       await screen.findByText('Cette salle est déjà fermée'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  test('reports a session that cannot be checked before ending it', async () => {
+    server.use(
+      http.get(
+        `${baseURL}/rooms/:id/running`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const { user, details } = await renderPage('Conseil de classe');
+
+    await user.click(
+      within(details).getByRole('button', { name: 'Terminer la séance' }),
+    );
+
+    expect(
+      await screen.findByText(/Une erreur est survenue lors de la fermeture/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  test('ignores a confirmation clicked while the dialog closes', async () => {
+    let endCalls = 0;
+    server.use(
+      http.get(`${baseURL}/rooms/:id/end`, () => {
+        endCalls += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { user, details } = await renderPage('Conseil de classe');
+
+    await user.click(
+      within(details).getByRole('button', { name: 'Terminer la séance' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+    // The dialog fades out: its buttons can still be reached for a moment.
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Terminer la séance' }),
+    );
+
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(endCalls).toBe(0);
+    expect(within(details).getByText('Séance en cours')).toBeInTheDocument();
   });
 
   test('reports a failure to end the session', async () => {

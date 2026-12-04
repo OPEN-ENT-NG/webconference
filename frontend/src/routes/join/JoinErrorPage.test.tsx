@@ -6,6 +6,7 @@ import { renderWithProviders } from '~/mocks/render';
 import { server } from '~/mocks/server';
 import { routes } from '~/routes';
 import { baseURL } from '~/services/api/rooms.service';
+import { joinErrorLoader } from './JoinErrorPage';
 
 const renderErrorPage = (code: string) =>
   renderWithProviders(
@@ -62,26 +63,30 @@ describe('JoinErrorPage', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'Oups ! Votre établissement a atteint son nombre maximum de salles.',
+        name: 'Trop de séances ouvertes dans votre établissement',
       }),
     ).toBeInTheDocument();
     const section = await screen.findByRole('region', {
       name: 'Salle(s) ouverte(s)',
     });
-    const [, row] = within(section).getAllByRole('row');
+    const [header, row] = within(section).getAllByRole('row');
     expect(
-      within(row)
-        .getAllByRole('cell')
+      within(header)
+        .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Marie Durand', 'Cours de maths', 'Envoyer un message']);
-    expect(
-      within(row).getByRole('link', {
-        name: 'Envoyer un message à Marie Durand',
-      }),
-    ).toHaveAttribute(
+    ).toEqual(['Organisateur', 'Salle', 'Envoyer un message']);
+    const [organizer, room] = within(row).getAllByRole('cell');
+    expect(organizer).toHaveTextContent('Marie Durand');
+    expect(room).toHaveTextContent('Cours de maths');
+    // The name starts with the visible "Écrire" and adds the hidden recipient.
+    const link = within(row).getByRole('link', {
+      name: 'Écrire à Marie Durand',
+    });
+    expect(link).toHaveAttribute(
       'href',
       '/conversation/conversation#/write-mail/e5f6g7h8/User',
     );
+    expect(link).not.toHaveAttribute('aria-label');
     expect(requestedRoomId).toBe('room-1');
   });
 
@@ -100,6 +105,35 @@ describe('JoinErrorPage', () => {
     expect(within(section).queryByRole('link')).not.toBeInTheDocument();
   });
 
+  test('lists no open room when the school has none left', async () => {
+    let isListRequested = false;
+    server.use(
+      http.get(`${baseURL}/rooms/:id/structure/opened-rooms`, () => {
+        isListRequested = true;
+        return HttpResponse.json([]);
+      }),
+    );
+    renderErrorPage('tooManySessionsPerStructure');
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Trop de séances ouvertes dans votre établissement',
+      }),
+    ).toBeInTheDocument();
+    await vi.waitFor(() => expect(isListRequested).toBe(true));
+    await vi.waitFor(() =>
+      expect(screen.queryByAltText('loading')).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.queryByRole('region', { name: 'Salle(s) ouverte(s)' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        "Les salles ouvertes de votre établissement n'ont pas pu être chargées.",
+      ),
+    ).not.toBeInTheDocument();
+  });
+
   test('keeps the explanation when the open rooms cannot be loaded', async () => {
     server.use(
       http.get(
@@ -116,7 +150,7 @@ describe('JoinErrorPage', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('heading', {
-        name: 'Oups ! Votre établissement a atteint son nombre maximum de salles.',
+        name: 'Trop de séances ouvertes dans votre établissement',
       }),
     ).toBeInTheDocument();
   });
@@ -131,5 +165,22 @@ describe('JoinErrorPage', () => {
       await screen.findByRole('heading', { name: 'oops' }),
     ).toBeInTheDocument();
     consoleError.mockRestore();
+  });
+});
+
+describe('joinErrorLoader', () => {
+  test('answers a not found page without an error code', () => {
+    let thrown: unknown;
+    try {
+      joinErrorLoader({
+        params: { id: 'room-1' },
+        request: new Request('http://localhost/join/room-1/error'),
+      });
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(Response);
+    expect((thrown as Response).status).toBe(404);
   });
 });

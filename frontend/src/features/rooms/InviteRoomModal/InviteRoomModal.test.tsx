@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import i18n from '~/i18n';
 import { renderWithRooms } from '~/mocks/render';
+import { mockRooms } from '~/mocks/rooms';
 import { server } from '~/mocks/server';
 import { RoomsPage } from '~/routes/rooms/RoomsPage';
 import { baseURL } from '~/services/api/rooms.service';
@@ -29,7 +30,7 @@ vi.mock('@edifice.io/react/editor', () => ({
 const LINK = `${window.location.origin}/webconference/rooms/room-1/join`;
 const DEFAULT_BODY = fillIndexedPlaceholders(
   i18n.t('webconference.invitation.default.body', { ns: 'webconference' }),
-  [LINK, LINK],
+  ['Conseil de classe', LINK, LINK],
 );
 const SEARCH_TIMEOUT = { timeout: 2000 };
 
@@ -47,17 +48,26 @@ const recordInvitations = () => {
   return invitations;
 };
 
-const openInvitationModal = async () => {
+const openInvitationModal = async (roomName?: string) => {
   const user = userEvent.setup();
+  if (roomName) {
+    server.use(
+      http.get(`${baseURL}/rooms`, () =>
+        HttpResponse.json([{ ...mockRooms[0], name: roomName }]),
+      ),
+    );
+  }
   renderWithRooms(<RoomsPage />);
 
   await user.click(
     await screen.findByRole('button', { name: 'Actions sur la salle' }),
   );
   await user.click(
-    screen.getByRole('menuitem', { name: 'Inviter par la messagerie' }),
+    screen.getByRole('menuitem', { name: 'Envoyer une invitation' }),
   );
-  const dialog = await screen.findByRole('dialog');
+  const dialog = await screen.findByRole('dialog', {
+    name: 'Inviter des participants',
+  });
   const search = await within(dialog).findByRole('combobox');
 
   const chooseRecipient = async (query: string, name: RegExp) => {
@@ -72,8 +82,10 @@ const openInvitationModal = async () => {
     dialog,
     search,
     chooseRecipient,
-    subjectInput: within(dialog).getByLabelText(/Objet de l'invitation/),
-    editor: within(dialog).getByRole('textbox', { name: 'editor' }),
+    subjectInput: within(dialog).getByLabelText('Objet'),
+    editor: within(dialog).getByRole<HTMLTextAreaElement>('textbox', {
+      name: 'editor',
+    }),
     sendButton: within(dialog).getByRole('button', { name: 'Envoyer' }),
   };
 };
@@ -83,14 +95,48 @@ describe('InviteRoomModal', () => {
     const { dialog, subjectInput, editor } = await openInvitationModal();
 
     expect(subjectInput).toHaveValue(
-      'Invitation à une salle de visio-conférence',
+      'Invitation à la visioconférence « Conseil de classe »',
     );
+    expect(DEFAULT_BODY).toContain('« Conseil de classe »');
     expect(DEFAULT_BODY).toContain(`<a href='${LINK}'>${LINK}</a>`);
     expect(editor).toHaveValue(DEFAULT_BODY);
-    expect(within(dialog).getByRole('link', { name: LINK })).toHaveAttribute(
-      'href',
-      LINK,
+    expect(
+      within(dialog).getByText(
+        'Veillez à bien laisser le lien de la salle dans le message.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test('names the recipients search and the message editor', async () => {
+    const { dialog, search, editor } = await openInvitationModal();
+
+    expect(
+      within(dialog).getByRole('group', { name: 'Destinataires' }),
+    ).toContainElement(search);
+    expect(
+      within(dialog).getByRole('group', { name: 'Message' }),
+    ).toContainElement(editor);
+  });
+
+  test('escapes the room name in the message but not in the subject', async () => {
+    const roomName = 'A <b>&"x"';
+    const { subjectInput, editor } = await openInvitationModal(roomName);
+
+    expect(subjectInput).toHaveValue(
+      `Invitation à la visioconférence « ${roomName} »`,
     );
+    const body = editor.value;
+    expect(body).toContain('« A &lt;b&gt;&amp;&quot;x&quot; »');
+    expect(body).not.toContain('<b>');
+    expect(body).toContain(`<a href='${LINK}'>${LINK}</a>`);
+  });
+
+  test('keeps a placeholder typed in the room name as it is', async () => {
+    const { editor } = await openInvitationModal('Salle {1}');
+
+    const body = editor.value;
+    expect(body).toContain('« Salle {1} »');
+    expect(body).toContain(`<a href='${LINK}'>${LINK}</a>`);
   });
 
   test('requires recipients, a subject and the room link', async () => {
@@ -139,7 +185,7 @@ describe('InviteRoomModal', () => {
       name: /Destinataires/,
     });
     expect(
-      within(recipients).getByText('Équipe pédagogique'),
+      within(recipients).getByText('Favori : Équipe pédagogique'),
     ).toBeInTheDocument();
     await user.click(sendButton);
 
@@ -147,6 +193,35 @@ describe('InviteRoomModal', () => {
     expect(invitations[0].body).toMatchObject({
       invitees: ['user-3', 'group-2'],
     });
+  });
+
+  test('leaves out a bookmark whose members cannot be loaded', async () => {
+    server.use(
+      http.get(
+        '/directory/sharebookmark/bookmark-1',
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const { user, dialog, search } = await openInvitationModal();
+
+    await user.click(search);
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Équipe pédagogique' }),
+    );
+
+    expect(
+      await screen.findByText(
+        "Les membres de ce favori n'ont pas pu être récupérés.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole('list', { name: /Destinataires/ }),
+    ).not.toBeInTheDocument();
+    // The search offers the bookmark again, to retry.
+    await user.click(search);
+    expect(
+      await screen.findByRole('menuitem', { name: 'Équipe pédagogique' }),
+    ).toBeInTheDocument();
   });
 
   test('sends the invitation to the remaining recipients and closes', async () => {
@@ -175,7 +250,7 @@ describe('InviteRoomModal', () => {
         roomId: 'room-1',
         body: {
           link: LINK,
-          subject: 'Invitation à une salle de visio-conférence',
+          subject: 'Invitation à la visioconférence « Conseil de classe »',
           body: DEFAULT_BODY,
           invitees: ['user-2'],
         },

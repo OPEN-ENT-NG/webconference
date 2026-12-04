@@ -18,6 +18,9 @@
     "preview": "vite preview",
     "test": "vitest",
     "test:coverage": "vitest run --coverage",
+    "test:unit": "vitest run --exclude 'src/integration/**'",
+    "test:unit:coverage": "vitest run --exclude 'src/integration/**' --coverage",
+    "test:integration": "vitest run src/integration",
     "test:ui": "vitest --ui",
     "test:watch": "vitest --watch"
   },

@@ -320,8 +320,20 @@ const shareHandlers = [
   ),
 ];
 
+// Platform services the header and the client library call on their own: answered as
+// missing so that no request leaves the tests.
+const missingPlatformHandlers = [
+  `${baseURL}/conf/public`,
+  '/workspace/conf/public',
+  '/userbook/api/preferences',
+  '/userbook/preference/zimbra',
+  '/conversation/api/count/inbox',
+  '/zendeskGuide/config',
+].map((path) => http.get(path, () => new HttpResponse(null, { status: 404 })));
+
 export const handlers = [
   ...defaultHandlers,
   ...roomsHandlers,
   ...shareHandlers,
+  ...missingPlatformHandlers,
 ];
