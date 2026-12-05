@@ -31,9 +31,9 @@
     ]
   },
   "dependencies": {
-    "@edifice.io/bootstrap": "2.6.13",
-    "@edifice.io/client": "2.6.13",
-    "@edifice.io/react": "2.6.13",
+    "@edifice.io/bootstrap": "feat-edifice2d-visioconf",
+    "@edifice.io/client": "feat-edifice2d-visioconf",
+    "@edifice.io/react": "feat-edifice2d-visioconf",
     "@react-spring/web": "9.7.5",
     "@tanstack/react-query": "5.62.7",
     "i18next": "23.8.1",
