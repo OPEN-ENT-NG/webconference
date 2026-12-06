@@ -21,10 +21,11 @@ const RoomsLayout = ({ rooms }: { rooms: Room[] }) => {
 
   return (
     <>
-      {/* Stacked, the list's row would take the free height and leave a gap above the details. */}
+      {/* Stacked, the list's row would take the free height and leave a gap above the details.
+          Side by side, the columns span the whole sheet, over its padding, as in the mockups. */}
       <Grid
         data-testid="rooms-layout"
-        className={lg ? 'flex-grow-1 gap-0' : 'gap-0'}
+        className={lg ? 'flex-grow-1 gap-0 mx-n16' : 'gap-0'}
       >
         <Grid.Col
           sm="4"
@@ -34,7 +35,7 @@ const RoomsLayout = ({ rooms }: { rooms: Room[] }) => {
           as="aside"
           data-testid="rooms-layout-list"
           aria-labelledby={ROOM_LIST_TITLE_ID}
-          className={lg ? 'border-end py-16 ps-8 pe-24' : 'py-16'}
+          className={lg ? 'border-end py-16 px-24' : 'py-16'}
         >
           <RoomList
             rooms={rooms}

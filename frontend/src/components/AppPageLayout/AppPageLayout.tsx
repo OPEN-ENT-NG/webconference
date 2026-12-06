@@ -1,4 +1,4 @@
-import { PageLayout, useOverlay } from '@edifice.io/react';
+import { PageLayout, useBackground, useOverlay } from '@edifice.io/react';
 import { NotificationListContainer } from '@edifice.io/react/homepage';
 import { ComponentPropsWithoutRef, ReactNode } from 'react';
 
@@ -15,11 +15,14 @@ export const AppPageLayout = ({
   ...props
 }: AppPageLayoutProps) => {
   const { isOverlayOpen, toggleOverlay, updateOverlayOpen } = useOverlay();
+  const { background } = useBackground();
   const closeNotifications = () => updateOverlayOpen(false);
 
   return (
     // The columns scroll mode stretches the content down to the bottom of the window.
-    <PageLayout scrollMode="columns" {...props}>
+    // The main area is capped at 136rem and only it carries the background: the root carries it
+    // too, to cover the sides of wide screens. Fixed to the window, both images line up.
+    <PageLayout scrollMode="columns" data-background={background} {...props}>
       <PageLayout.Header
         data-testid="app-page-layout-header"
         onNotificationsClick={toggleOverlay}
@@ -29,8 +32,9 @@ export const AppPageLayout = ({
         className="d-flex flex-column"
       >
         {/* As in the page template of the mockups: the app header and the page sit on a
-            white sheet laid over the background. */}
-        <div className="flex-grow-1 bg-white px-16">
+            white sheet laid over the background, 48px from the edges of large screens.
+            A flex column, it lets the page stretch down to the bottom of the window. */}
+        <div className="flex-grow-1 d-flex flex-column bg-white shadow-primitive px-16 mx-lg-16">
           {appHeader}
           {children}
         </div>

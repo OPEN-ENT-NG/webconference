@@ -24,7 +24,7 @@ export const RoomInviteLinks = ({ room }: { room: Room }) => {
       {allowPublicLink && room.guest_link && (
         <div
           data-testid="room-invite-links-guest"
-          className="d-flex flex-column gap-4"
+          className="d-flex flex-column gap-2"
         >
           <CopyLinkField
             id="room-guest-link"

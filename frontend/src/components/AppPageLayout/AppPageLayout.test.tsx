@@ -22,6 +22,21 @@ describe('AppPageLayout', () => {
     expect(screen.getByTestId('page')).toContainElement(content);
   });
 
+  test('lays the background of the page over the whole window, not only the main area', async () => {
+    renderWithProviders(
+      <AppPageLayout data-testid="page">
+        <p>Contenu de la page</p>
+      </AppPageLayout>,
+    );
+
+    const content = await screen.findByTestId('app-page-layout-content');
+    expect(content).toHaveAttribute('data-background', 'default');
+    expect(screen.getByTestId('page')).toHaveAttribute(
+      'data-background',
+      'default',
+    );
+  });
+
   test('opens the notifications from the header and closes them from the list', async () => {
     const user = userEvent.setup();
     renderWithProviders(

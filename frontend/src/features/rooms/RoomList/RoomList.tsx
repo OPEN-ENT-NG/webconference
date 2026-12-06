@@ -23,12 +23,14 @@ export const RoomList = ({
 
   return (
     <div data-testid="room-list" className="d-flex flex-column gap-12">
-      {/* Focusable so the focus can land here once the room it was on is deleted. */}
+      {/* Focusable so the focus can land here once the room it was on is deleted.
+          The mockups set it in the body font, which `body` brings back on the heading. */}
       <Heading
         id={ROOM_LIST_TITLE_ID}
         data-testid="room-list-title"
         level="h2"
         headingStyle="h6"
+        className="body small fs-6 fw-bold"
         tabIndex={-1}
       >
         {t('webconference.rooms.mine', { count: rooms.length })}

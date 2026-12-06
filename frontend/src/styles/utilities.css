@@ -1,0 +1,8 @@
+/* Tokens of the mockups that no Bootstrap utility of the framework carries. */
+.text-subtext {
+  color: var(--primitive-text-color-subtext);
+}
+
+.shadow-primitive {
+  box-shadow: var(--primitive-box-shadow);
+}

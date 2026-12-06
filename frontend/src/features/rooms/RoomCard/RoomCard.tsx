@@ -45,7 +45,9 @@ export const RoomCard = ({
                 {room.name}
               </button>
             </Card.Title>
-            {subtitle && <Card.Text className="caption">{subtitle}</Card.Text>}
+            {subtitle && (
+              <Card.Text className="caption text-subtext">{subtitle}</Card.Text>
+            )}
           </div>
           {indicators.length > 0 && (
             // Raised above the stretched room button so the tooltips receive hover.

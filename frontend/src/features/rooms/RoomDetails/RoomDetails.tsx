@@ -23,7 +23,7 @@ export const RoomDetails = ({ room }: { room: Room }) => {
     <section
       data-testid="room-details"
       aria-labelledby={ROOM_DETAILS_TITLE_ID}
-      className="d-flex flex-column gap-24 py-16 ps-lg-64 pe-lg-48"
+      className="d-flex flex-column gap-24 py-16 px-lg-64"
     >
       <div className="d-flex flex-column gap-16">
         <div className="d-flex align-items-start gap-12">
@@ -41,7 +41,7 @@ export const RoomDetails = ({ room }: { room: Room }) => {
             </Heading>
             <p
               data-testid="room-details-metadata"
-              className="small text-gray-700 mb-0"
+              className="small text-subtext mb-0"
             >
               {metadata}
             </p>

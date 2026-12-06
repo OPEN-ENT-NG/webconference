@@ -45,7 +45,7 @@ export const CopyLinkField = ({
         <div
           id={noticeId}
           data-testid="copy-link-field-notice"
-          className="mt-4 mb-12"
+          className="mt-8 mb-12"
         >
           <Alert type="info">{notice}</Alert>
         </div>
