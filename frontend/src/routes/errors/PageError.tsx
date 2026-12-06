@@ -1,6 +1,7 @@
-import { ButtonBeta, Heading, Layout } from '@edifice.io/react';
+import { ButtonBeta, Heading } from '@edifice.io/react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useRouteError } from 'react-router-dom';
+import { AppPageLayout } from '~/components/AppPageLayout/AppPageLayout';
 
 export const PageError = () => {
   const error = useRouteError();
@@ -14,7 +15,7 @@ export const PageError = () => {
     window.history.length > 1 ? navigate(-1) : navigate('/');
 
   return (
-    <Layout data-testid="page-error">
+    <AppPageLayout data-testid="page-error">
       <div className="d-flex flex-column gap-16 align-items-center mt-64">
         <Heading
           data-testid="page-error-title"
@@ -28,6 +29,6 @@ export const PageError = () => {
           {t('back')}
         </ButtonBeta>
       </div>
-    </Layout>
+    </AppPageLayout>
   );
 };

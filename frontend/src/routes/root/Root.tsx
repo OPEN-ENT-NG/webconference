@@ -1,11 +1,7 @@
-import {
-  AppHeader,
-  Layout,
-  LoadingScreen,
-  useEdificeClient,
-} from '@edifice.io/react';
+import { AppHeader, LoadingScreen, useEdificeClient } from '@edifice.io/react';
 import { Outlet } from 'react-router-dom';
 import { AppBreadcrumb } from '~/components/AppBreadcrumb/AppBreadcrumb';
+import { AppPageLayout } from '~/components/AppPageLayout/AppPageLayout';
 import { RoomsProvider } from '~/features/rooms/RoomsProvider/RoomsProvider';
 import { HeaderActions } from './HeaderActions';
 
@@ -15,13 +11,17 @@ export const Root = () => {
   if (!init) return <LoadingScreen position={false} />;
 
   return (
-    <Layout data-testid="root">
-      <RoomsProvider>
-        <AppHeader data-testid="root-header" render={() => <HeaderActions />}>
-          <AppBreadcrumb />
-        </AppHeader>
+    <RoomsProvider>
+      <AppPageLayout
+        data-testid="root"
+        appHeader={
+          <AppHeader data-testid="root-header" render={() => <HeaderActions />}>
+            <AppBreadcrumb />
+          </AppHeader>
+        }
+      >
         <Outlet />
-      </RoomsProvider>
-    </Layout>
+      </AppPageLayout>
+    </RoomsProvider>
   );
 };
