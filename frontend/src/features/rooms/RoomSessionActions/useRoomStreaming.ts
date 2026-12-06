@@ -1,6 +1,5 @@
-import { useToast } from '@edifice.io/react';
 import { useTranslation } from 'react-i18next';
-import { ERROR_TOAST_OPTIONS } from '~/config/toast';
+import { useActionToast } from '~/hooks/useActionToast';
 import { Room } from '~/models/room';
 import {
   useStartStream,
@@ -11,7 +10,7 @@ import { hasActiveSession } from '~/utils/room';
 
 export const useRoomStreaming = (room: Room) => {
   const { t } = useTranslation('webconference');
-  const toast = useToast();
+  const toast = useActionToast('room-streaming');
   const startStream = useStartStream();
   const stopStream = useStopStream();
   const updateCachedRoom = useUpdateCachedRoom();
@@ -21,13 +20,11 @@ export const useRoomStreaming = (room: Room) => {
   const toggleStreaming = () => {
     const mutation = isStreaming ? stopStream : startStream;
     mutation.mutate(room.id, {
-      onSuccess: () =>
-        updateCachedRoom(room.id, { streaming_active: !isStreaming }),
-      onError: () =>
-        toast.error(
-          t('webconference.room.streaming.error'),
-          ERROR_TOAST_OPTIONS,
-        ),
+      onSuccess: () => {
+        toast.clearError();
+        updateCachedRoom(room.id, { streaming_active: !isStreaming });
+      },
+      onError: () => toast.error(t('webconference.room.streaming.error')),
     });
   };
 

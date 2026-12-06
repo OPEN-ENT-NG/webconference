@@ -1,4 +1,4 @@
-import { ButtonBeta } from '@edifice.io/react';
+import { Button } from '@edifice.io/react';
 import { IconRefresh } from '@edifice.io/react/icons';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -36,7 +36,7 @@ export const RoomInviteLinks = ({ room }: { room: Room }) => {
                 : t('webconference.guest.link.next')
             }
           />
-          <ButtonBeta
+          <Button
             ref={regenerateButtonRef}
             data-testid="room-invite-links-regenerate"
             variant="ghost"
@@ -46,7 +46,7 @@ export const RoomInviteLinks = ({ room }: { room: Room }) => {
             onClick={() => setIsRegenerateOpen(true)}
           >
             {t('webconference.guest.link.regenerate')}
-          </ButtonBeta>
+          </Button>
           <RegenerateGuestLinkModal
             roomId={room.id}
             isOpen={isRegenerateOpen}

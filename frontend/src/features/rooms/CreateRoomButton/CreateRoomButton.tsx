@@ -1,11 +1,11 @@
-import { ButtonBeta, ButtonBetaVariant } from '@edifice.io/react';
+import { Button, ButtonVariants } from '@edifice.io/react';
 import { IconPlus } from '@edifice.io/react/icons';
 import { useTranslation } from 'react-i18next';
 import { useRoomModals } from '~/features/rooms/RoomsProvider/RoomsProvider';
 import { useWorkflowRights } from '~/hooks/useWorkflowRights';
 
 type CreateRoomButtonProps = {
-  variant?: ButtonBetaVariant;
+  variant?: ButtonVariants;
 };
 
 export const CreateRoomButton = ({
@@ -18,13 +18,13 @@ export const CreateRoomButton = ({
   if (!canCreate) return null;
 
   return (
-    <ButtonBeta
+    <Button
       data-testid="create-room-button"
       variant={variant}
       leftIcon={<IconPlus />}
       onClick={(event) => openModal('create', event.currentTarget)}
     >
       {t('webconference.room.create')}
-    </ButtonBeta>
+    </Button>
   );
 };

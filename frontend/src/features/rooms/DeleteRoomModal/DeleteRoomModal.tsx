@@ -1,31 +1,38 @@
-import { useToast } from '@edifice.io/react';
 import { IconDelete } from '@edifice.io/react/icons';
 import { useTranslation } from 'react-i18next';
-import { ERROR_TOAST_OPTIONS } from '~/config/toast';
 import { ConfirmationModal } from '~/features/rooms/ConfirmationModal/ConfirmationModal';
+import { useActionToast } from '~/hooks/useActionToast';
+import { Room } from '~/models/room';
 import { useDeleteRoom } from '~/services/queries/rooms.queries';
 
 type DeleteRoomModalProps = {
-  roomId: string;
+  room: Room;
   onClose: () => void;
   onDeleted: () => void;
 };
 
 export const DeleteRoomModal = ({
-  roomId,
+  room,
   onClose,
   onDeleted,
 }: DeleteRoomModalProps) => {
   const { t } = useTranslation('webconference');
-  const toast = useToast();
+  const toast = useActionToast('room-delete');
   const deleteRoom = useDeleteRoom();
 
   const handleConfirm = () =>
-    deleteRoom.mutate(roomId, {
-      onSuccess: onDeleted,
-      onError: () =>
-        toast.error(t('webconference.room.delete.error'), ERROR_TOAST_OPTIONS),
+    deleteRoom.mutate(room.id, {
+      onSuccess: () => {
+        toast.success(t('webconference.room.delete.success'));
+        onDeleted();
+      },
+      onError: () => toast.error(t('webconference.room.delete.error')),
     });
+
+  const handleCancel = () => {
+    toast.clearError();
+    onClose();
+  };
 
   return (
     <ConfirmationModal
@@ -38,9 +45,9 @@ export const DeleteRoomModal = ({
       isDestructive
       isConfirming={deleteRoom.isPending}
       onConfirm={handleConfirm}
-      onCancel={onClose}
+      onCancel={handleCancel}
     >
-      {t('webconference.room.delete.confirmation')}
+      {t('webconference.room.delete.confirmation.named', { name: room.name })}
     </ConfirmationModal>
   );
 };

@@ -1,4 +1,4 @@
-import { Alert, ButtonBeta, Heading } from '@edifice.io/react';
+import { Alert, Button, Heading } from '@edifice.io/react';
 import { IconClock, IconRefresh } from '@edifice.io/react/icons';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,15 +33,17 @@ export const WaitingPage = () => {
         {t('webconference.waiting.auto')}
       </p>
       {isError && (
-        <Alert type="danger">{t('webconference.waiting.error')}</Alert>
+        <Alert type="danger" className="col-12 col-lg-6 text-start">
+          {t('webconference.waiting.error')}
+        </Alert>
       )}
-      <ButtonBeta
+      <Button
         data-testid="waiting-page-refresh"
         leftIcon={<IconRefresh />}
         onClick={() => roomsService.retryJoin(roomId)}
       >
         {t('webconference.waiting.refresh')}
-      </ButtonBeta>
+      </Button>
     </div>
   );
 };

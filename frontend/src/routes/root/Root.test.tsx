@@ -33,7 +33,7 @@ describe('Root route', () => {
       name: 'Créer une salle',
     });
     expect(createButtons).toHaveLength(1);
-    expect(createButtons[0]).toHaveClass('btn-beta--outline');
+    expect(createButtons[0]).toHaveClass('btn-outline-primary');
   });
 
   test('offers no room creation without the create right', async () => {
@@ -68,8 +68,7 @@ describe('Root route', () => {
     const createButton = await within(emptyState).findByRole('button', {
       name: 'Créer une salle',
     });
-    expect(createButton).not.toHaveClass('btn-beta--outline');
-    expect(createButton).not.toHaveClass('btn-beta--ghost');
+    expect(createButton).toHaveClass('btn-filled', 'btn-primary');
     expect(
       screen.getAllByRole('button', { name: 'Créer une salle' }),
     ).toHaveLength(1);

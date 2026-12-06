@@ -1,22 +1,25 @@
 import {
   Badge,
-  ButtonBeta,
+  FormControl,
+  FormText,
+  IconButton,
   LoadingScreen,
   UserSearch,
   UserSearchRef,
   Visible,
   VisibleType,
   useIsAdmlcOrAdmc,
-  useToast,
 } from '@edifice.io/react';
 import { IconClose } from '@edifice.io/react/icons';
 import { Dispatch, SetStateAction, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ERROR_TOAST_OPTIONS } from '~/config/toast';
+import { useActionToast } from '~/hooks/useActionToast';
+import { useInnerFieldAttributes } from '~/hooks/useInnerFieldAttributes';
 import { roomsService } from '~/services/api/rooms.service';
 import { useGetBookmarks } from '~/services/queries/rooms.queries';
 import { fillIndexedPlaceholders } from '~/utils/placeholders';
 import {
+  INVITATION_TOAST_ID,
   InvitationRecipient,
   bookmarkToVisible,
   subjectToVisible,
@@ -26,20 +29,30 @@ type InvitationRecipientsProps = {
   roomId: string;
   recipients: InvitationRecipient[];
   onChange: Dispatch<SetStateAction<InvitationRecipient[]>>;
+  error?: string;
 };
 
 const LABEL_ID = 'invitation-recipients-label';
+const ERROR_ID = 'invitation-recipients-error';
+const SEARCH_SELECTOR = '[role="combobox"]';
 
 export const InvitationRecipients = ({
   roomId,
   recipients,
   onChange,
+  error,
 }: InvitationRecipientsProps) => {
   const { t } = useTranslation('webconference');
-  const toast = useToast();
+  const toast = useActionToast(INVITATION_TOAST_ID);
   const { isAdmlcOrAdmc } = useIsAdmlcOrAdmc();
   const { data: bookmarks = [], isPending } = useGetBookmarks();
+  const containerRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<UserSearchRef>(null);
+  useInnerFieldAttributes(containerRef, SEARCH_SELECTOR, {
+    'aria-labelledby': LABEL_ID,
+    'aria-invalid': error ? 'true' : undefined,
+    'aria-describedby': error ? ERROR_ID : undefined,
+  });
 
   const getSearchResults = async (query: string) => {
     const subjects = await roomsService.searchInvitees(roomId, query);
@@ -63,24 +76,32 @@ export const InvitationRecipients = ({
       ]);
     } catch {
       searchRef.current?.removeSharing(visible.id);
-      toast.error(
-        t('webconference.invitation.error.bookmark'),
-        ERROR_TOAST_OPTIONS,
-      );
+      toast.error(t('webconference.invitation.error.bookmark'));
     }
   };
 
-  const removeRecipient = (recipientId: string) => {
+  const removeRecipient = (recipientId: string, item: HTMLElement | null) => {
+    // The chip leaves with the focus: it goes to the next chip, else the previous one, else the search.
+    const nextFocus =
+      (item?.nextElementSibling ?? item?.previousElementSibling)?.querySelector(
+        'button',
+      ) ?? containerRef.current?.querySelector<HTMLElement>(SEARCH_SELECTOR);
     onChange((current) => current.filter(({ id }) => id !== recipientId));
     searchRef.current?.removeSharing(recipientId);
+    nextFocus?.focus();
   };
 
   return (
     <div
+      ref={containerRef}
       data-testid="invitation-recipients"
       className="d-flex flex-column gap-12"
     >
-      <div className="d-flex flex-column gap-8">
+      <FormControl
+        id="invitation-recipients"
+        status={error ? 'invalid' : undefined}
+        className="d-flex flex-column gap-8"
+      >
         <p id={LABEL_ID} className="small mb-0">
           {t('webconference.invitation.cc.label')}
         </p>
@@ -88,23 +109,21 @@ export const InvitationRecipients = ({
         {isPending ? (
           <LoadingScreen position={false} />
         ) : (
-          // UserSearch takes no label of its own: the group around it carries the name.
-          <div
-            data-testid="invitation-recipients-search"
-            role="group"
-            aria-labelledby={LABEL_ID}
-          >
-            <UserSearch
-              ref={searchRef}
-              placeholder={t('webconference.invitation.search.placeholder')}
-              isAdmlcOrAdmc={isAdmlcOrAdmc}
-              bookmarks={bookmarks.map(bookmarkToVisible)}
-              getSearchResults={getSearchResults}
-              onSearchResultsChange={addRecipient}
-            />
+          <UserSearch
+            ref={searchRef}
+            placeholder={t('webconference.invitation.search.placeholder')}
+            isAdmlcOrAdmc={isAdmlcOrAdmc}
+            bookmarks={bookmarks.map(bookmarkToVisible)}
+            getSearchResults={getSearchResults}
+            onSearchResultsChange={addRecipient}
+          />
+        )}
+        {error && (
+          <div id={ERROR_ID} data-testid="invitation-recipients-error">
+            <FormText>{error}</FormText>
           </div>
         )}
-      </div>
+      </FormControl>
       {recipients.length > 0 && (
         <ul
           data-testid="invitation-recipients-list"
@@ -119,18 +138,20 @@ export const InvitationRecipients = ({
                       name: displayName,
                     })
                   : displayName}
-                <ButtonBeta
+                <IconButton
                   data-testid="invitation-recipients-remove"
                   type="button"
                   variant="ghost"
                   color="tertiary"
                   size="sm"
-                  leftIcon={<IconClose />}
+                  icon={<IconClose />}
                   aria-label={fillIndexedPlaceholders(
                     t('webconference.invitation.recipient.remove'),
                     [displayName],
                   )}
-                  onClick={() => removeRecipient(id)}
+                  onClick={(event) =>
+                    removeRecipient(id, event.currentTarget.closest('li'))
+                  }
                 />
               </Badge>
             </li>

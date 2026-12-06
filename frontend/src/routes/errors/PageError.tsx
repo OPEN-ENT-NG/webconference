@@ -1,4 +1,4 @@
-import { ButtonBeta, Heading } from '@edifice.io/react';
+import { Button, Heading } from '@edifice.io/react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useRouteError } from 'react-router-dom';
 import { AppPageLayout } from '~/components/AppPageLayout/AppPageLayout';
@@ -25,9 +25,9 @@ export const PageError = () => {
         >
           {t('oops')}
         </Heading>
-        <ButtonBeta data-testid="page-error-back" onClick={goBack}>
+        <Button data-testid="page-error-back" onClick={goBack}>
           {t('back')}
-        </ButtonBeta>
+        </Button>
       </div>
     </AppPageLayout>
   );

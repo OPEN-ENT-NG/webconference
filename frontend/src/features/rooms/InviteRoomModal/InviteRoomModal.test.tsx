@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { forwardRef, useImperativeHandle, useRef } from 'react';
 import i18n from '~/i18n';
 import { renderWithRooms } from '~/mocks/render';
 import { mockRooms } from '~/mocks/rooms';
@@ -14,17 +15,28 @@ type EditorStubProps = {
   onContentChange: (props: { editor: { getHTML: () => string } }) => void;
 };
 
-// ProseMirror needs layout APIs that jsdom lacks: a textarea stands for the editor.
+// ProseMirror needs layout APIs that jsdom lacks: a textarea stands for the editor, with the
+// textbox role of the editable area ProseMirror renders.
 vi.mock('@edifice.io/react/editor', () => ({
-  Editor: ({ content, onContentChange }: EditorStubProps) => (
-    <textarea
-      aria-label="editor"
-      defaultValue={content}
-      onChange={({ target }) =>
-        onContentChange({ editor: { getHTML: () => target.value } })
-      }
-    />
-  ),
+  Editor: forwardRef(function EditorStub(
+    { content, onContentChange }: EditorStubProps,
+    ref,
+  ) {
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+    useImperativeHandle(ref, () => ({
+      setFocus: () => textareaRef.current?.focus(),
+    }));
+    return (
+      <textarea
+        ref={textareaRef}
+        role="textbox"
+        defaultValue={content}
+        onChange={({ target }) =>
+          onContentChange({ editor: { getHTML: () => target.value } })
+        }
+      />
+    );
+  }),
 }));
 
 const LINK = `${window.location.origin}/webconference/rooms/room-1/join`;
@@ -83,8 +95,8 @@ const openInvitationModal = async (roomName?: string) => {
     search,
     chooseRecipient,
     subjectInput: within(dialog).getByLabelText('Objet'),
-    editor: within(dialog).getByRole<HTMLTextAreaElement>('textbox', {
-      name: 'editor',
+    editor: await within(dialog).findByRole<HTMLTextAreaElement>('textbox', {
+      name: 'Message',
     }),
     sendButton: within(dialog).getByRole('button', { name: 'Envoyer' }),
   };
@@ -111,11 +123,9 @@ describe('InviteRoomModal', () => {
     const { dialog, search, editor } = await openInvitationModal();
 
     expect(
-      within(dialog).getByRole('group', { name: 'Destinataires' }),
-    ).toContainElement(search);
-    expect(
-      within(dialog).getByRole('group', { name: 'Message' }),
-    ).toContainElement(editor);
+      await within(dialog).findByRole('combobox', { name: 'Destinataires' }),
+    ).toBe(search);
+    expect(editor).toHaveAccessibleName('Message');
   });
 
   test('escapes the room name in the message but not in the subject', async () => {
@@ -139,38 +149,73 @@ describe('InviteRoomModal', () => {
     expect(body).toContain(`<a href='${LINK}'>${LINK}</a>`);
   });
 
-  test('requires recipients, a subject and the room link', async () => {
+  test('shows each missing part under its field and focuses the first one', async () => {
     const invitations = recordInvitations();
-    const { user, chooseRecipient, subjectInput, editor, sendButton } =
-      await openInvitationModal();
+    const {
+      user,
+      dialog,
+      chooseRecipient,
+      search,
+      subjectInput,
+      editor,
+      sendButton,
+    } = await openInvitationModal();
 
     await user.click(sendButton);
-    expect(
-      await screen.findByText(
-        "Il semble que vous n'ayez sélectionné aucun destinaire !",
-      ),
-    ).toBeInTheDocument();
+    const recipientsError = within(dialog).getByText(
+      'Ajoutez au moins un destinataire.',
+    );
+    await vi.waitFor(() => expect(search).toHaveFocus());
+    expect(search).toHaveAttribute('aria-invalid', 'true');
+    expect(search).toHaveAccessibleDescription(
+      'Ajoutez au moins un destinataire.',
+    );
 
     await chooseRecipient('Marie', /Marie Dupont/);
+    expect(recipientsError).not.toBeInTheDocument();
+    await vi.waitFor(() => expect(search).not.toHaveAttribute('aria-invalid'));
+
     await user.clear(subjectInput);
     await user.type(subjectInput, '   ');
-    await user.click(sendButton);
-    expect(
-      await screen.findByText(
-        "Il semble que votre invitation n'est pas d'objet !",
-      ),
-    ).toBeInTheDocument();
-
-    await user.type(subjectInput, 'Conseil de classe');
+    expect(subjectInput).toHaveAccessibleDescription(
+      "Saisissez l'objet de l'invitation.",
+    );
     await user.clear(editor);
     await user.type(editor, 'Rendez-vous dans la salle.');
+    expect(editor).toHaveAttribute('aria-invalid', 'true');
+    expect(editor).toHaveAccessibleDescription(
+      'Laissez le lien de la salle dans le message.',
+    );
+
     await user.click(sendButton);
-    expect(
-      await screen.findByText(
-        'Il semble que votre invitation ne contienne pas le lien de la salle !',
-      ),
-    ).toBeInTheDocument();
+    expect(subjectInput).toHaveFocus();
+    await user.type(subjectInput, 'Conseil de classe');
+    await user.click(sendButton);
+    expect(editor).toHaveFocus();
     expect(invitations).toEqual([]);
+  });
+
+  test('keeps the focus among the recipients when one is removed', async () => {
+    const { user, dialog, search, chooseRecipient } =
+      await openInvitationModal();
+
+    await chooseRecipient('Marie', /Marie Dupont/);
+    await user.click(
+      screen.getByRole('menuitem', { name: 'Équipe pédagogique' }),
+    );
+    await user.click(
+      await within(dialog).findByRole('button', {
+        name: 'Retirer Marie Dupont',
+      }),
+    );
+    expect(
+      within(dialog).getByRole('button', {
+        name: 'Retirer Équipe pédagogique',
+      }),
+    ).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+    expect(search).toHaveFocus();
   });
 
   test('invites the users and groups of a chosen bookmark', async () => {
@@ -274,5 +319,29 @@ describe('InviteRoomModal', () => {
       await screen.findByText("L'invitation n'a pas pu être envoyée."),
     ).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  test('takes a sending error away with the closed invitation', async () => {
+    server.use(
+      http.post(
+        `${baseURL}/rooms/:id/invitation`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const { user, dialog, chooseRecipient, sendButton } =
+      await openInvitationModal();
+
+    await chooseRecipient('Marie', /Marie Dupont/);
+    await user.click(sendButton);
+    await screen.findByText("L'invitation n'a pas pu être envoyée.");
+    await user.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+
+    await vi.waitFor(
+      () =>
+        expect(
+          screen.queryByText("L'invitation n'a pas pu être envoyée."),
+        ).not.toBeInTheDocument(),
+      { timeout: 3000 },
+    );
   });
 });

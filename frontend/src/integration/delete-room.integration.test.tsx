@@ -28,7 +28,7 @@ describe('Deleting a room from the options menu', () => {
 
     const dialog = await openDeleteConfirmation(user);
     expect(dialog).toHaveAccessibleDescription(
-      'Êtes-vous sûr(e) de vouloir supprimer cette salle ?',
+      'La salle « Conseil de classe » et ses liens seront supprimés définitivement.',
     );
     await user.click(within(dialog).getByRole('button', { name: 'Annuler' }));
 

@@ -1,8 +1,8 @@
 import {
-  ButtonBeta,
   Checkbox,
   FormControl,
   FormText,
+  IconButton,
   Input,
   Label,
 } from '@edifice.io/react';
@@ -154,11 +154,11 @@ export const RoomFormOptions = ({
           t('webconference.room.generate.streaming.key'),
           validateStreamingKey,
           isKeyVisible ? 'text' : 'password',
-          <ButtonBeta
+          <IconButton
             data-testid="room-form-options-streaming-key-toggle"
             variant="ghost"
             color="tertiary"
-            leftIcon={isKeyVisible ? <IconHide /> : <IconSee />}
+            icon={isKeyVisible ? <IconHide /> : <IconSee />}
             aria-label={t('webconference.room.streaming.key.show')}
             aria-pressed={isKeyVisible}
             aria-controls="room-streaming_key"

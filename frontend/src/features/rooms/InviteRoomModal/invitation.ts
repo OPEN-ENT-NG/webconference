@@ -46,14 +46,33 @@ const HTML_ENTITIES: Record<string, string> = {
 export const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (character) => HTML_ENTITIES[character]);
 
-export const getInvitationError = ({
+export type InvitationField = 'recipients' | 'subject' | 'message';
+export type InvitationErrors = Partial<Record<InvitationField, string>>;
+
+// In the order of the form: the focus goes to the first field to fix.
+export const INVITATION_FIELDS: InvitationField[] = [
+  'recipients',
+  'subject',
+  'message',
+];
+
+export const INVITATION_TOAST_ID = 'invitation';
+
+export const getInvitationErrors = ({
   invitees,
   subject,
   body,
   link,
 }: Invitation) => {
-  if (invitees.length === 0) return 'webconference.invitation.error.invitees';
-  if (!subject.trim()) return 'webconference.invitation.error.subject';
-  if (!body.includes(link)) return 'webconference.invitation.error.link';
-  return null;
+  const errors: InvitationErrors = {};
+  if (invitees.length === 0) {
+    errors.recipients = 'webconference.invitation.recipients.required';
+  }
+  if (!subject.trim()) {
+    errors.subject = 'webconference.invitation.subject.required';
+  }
+  if (!body.includes(link)) {
+    errors.message = 'webconference.invitation.link.required';
+  }
+  return errors;
 };

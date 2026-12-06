@@ -17,7 +17,7 @@ export const StructureOpenedRooms = ({ roomId }: { roomId: string }) => {
 
   if (isError) {
     return (
-      <Alert type="danger" className="col-12 col-lg-6">
+      <Alert type="danger" className="col-12 col-lg-6 text-start">
         {t('webconference.opened.rooms.error')}
       </Alert>
     );

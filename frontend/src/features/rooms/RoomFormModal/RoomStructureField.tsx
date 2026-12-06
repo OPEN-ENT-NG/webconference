@@ -1,6 +1,8 @@
 import { FormControl, Label, Select } from '@edifice.io/react';
+import { useRef } from 'react';
 import { Control, Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { useInnerFieldAttributes } from '~/hooks/useInnerFieldAttributes';
 import { Structure } from '~/hooks/useUserStructures';
 import { getSelectValue } from '~/utils/select';
 import { RoomFormValues } from './room-form';
@@ -17,6 +19,11 @@ export const RoomStructureField = ({
   structures,
 }: RoomStructureFieldProps) => {
   const { t } = useTranslation('webconference');
+  const selectRef = useRef<HTMLDivElement>(null);
+  // Select ignores the FormControl id, which leaves the label pointing at nothing.
+  useInnerFieldAttributes(selectRef, '[role="combobox"]', {
+    'aria-labelledby': LABEL_ID,
+  });
   const options = structures.map(({ id, name }) => ({
     value: id,
     label: name,
@@ -24,16 +31,10 @@ export const RoomStructureField = ({
 
   return (
     <FormControl id="room-structure" data-testid="room-structure-field">
-      {/* Select ignores the FormControl id, which leaves the label pointing at nothing:
-          the group around it carries the name instead. */}
       <div id={LABEL_ID}>
         <Label>{t('webconference.structure')}</Label>
       </div>
-      <div
-        data-testid="room-structure-field-select"
-        role="group"
-        aria-labelledby={LABEL_ID}
-      >
+      <div ref={selectRef} data-testid="room-structure-field-select">
         <Controller
           name="structure"
           control={control}

@@ -1,24 +1,34 @@
 import {
   Alert,
-  ButtonBeta,
+  Button,
   FormControl,
+  FormText,
   Input,
   Label,
   ModalBeta,
 } from '@edifice.io/react';
-import { Editor, EditorInstance } from '@edifice.io/react/editor';
+import { EditorRef } from '@edifice.io/react/editor';
 import { IconSend } from '@edifice.io/react/icons';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useModalSize } from '~/hooks/useModalSize';
 import { Room } from '~/models/room';
 import { fillIndexedPlaceholders } from '~/utils/placeholders';
 import { getRoomJoinUrl } from '~/utils/room';
-import { InvitationRecipient, escapeHtml, getInviteeIds } from './invitation';
+import {
+  INVITATION_FIELDS,
+  InvitationField,
+  InvitationRecipient,
+  escapeHtml,
+  getInvitationErrors,
+  getInviteeIds,
+} from './invitation';
+import { InvitationMessageField } from './InvitationMessageField';
 import { InvitationRecipients } from './InvitationRecipients';
 import { useInvitationSubmit } from './useInvitationSubmit';
 
-const MESSAGE_LABEL_ID = 'invitation-message-label';
+const SUBJECT_ID = 'invitation-subject';
+const SUBJECT_ERROR_ID = 'invitation-subject-error';
 
 type InviteRoomModalProps = {
   room: Room;
@@ -37,16 +47,57 @@ export const InviteRoomModal = ({ room, onClose }: InviteRoomModalProps) => {
     t('webconference.invitation.default.subject', { name: room.name }),
   );
   const [body, setBody] = useState(defaultBody);
-  const { submitInvitation, isSending } = useInvitationSubmit(room.id, onClose);
+  const [hasTriedSending, setHasTriedSending] = useState(false);
+  const { submitInvitation, clearError, isSending } = useInvitationSubmit(
+    room.id,
+    onClose,
+  );
   const size = useModalSize('l');
+  const recipientsRef = useRef<HTMLDivElement>(null);
+  const subjectRef = useRef<HTMLInputElement>(null);
+  const editorRef = useRef<EditorRef>(null);
 
-  const handleSend = () =>
-    submitInvitation({
-      link,
-      subject,
-      body,
-      invitees: getInviteeIds(recipients),
-    });
+  const invitation = {
+    link,
+    subject,
+    body,
+    invitees: getInviteeIds(recipients),
+  };
+  // Once a send is tried, each field shows its error until it is fixed.
+  const errors = hasTriedSending ? getInvitationErrors(invitation) : {};
+  const getError = (field: InvitationField) => {
+    const error = errors[field];
+    return error && t(error);
+  };
+
+  const focusField: Record<InvitationField, () => void> = {
+    recipients: () =>
+      recipientsRef.current
+        ?.querySelector<HTMLElement>('[role="combobox"]')
+        ?.focus(),
+    subject: () => subjectRef.current?.focus(),
+    message: () => editorRef.current?.setFocus('end'),
+  };
+
+  const handleSend = () => {
+    const sendErrors = getInvitationErrors(invitation);
+    const firstInvalidField = INVITATION_FIELDS.find(
+      (field) => sendErrors[field],
+    );
+    setHasTriedSending(true);
+    if (firstInvalidField) {
+      focusField[firstInvalidField]();
+      return;
+    }
+    submitInvitation(invitation);
+  };
+
+  const handleClose = () => {
+    clearError();
+    onClose();
+  };
+
+  const subjectError = getError('subject');
 
   return (
     <ModalBeta
@@ -54,63 +105,67 @@ export const InviteRoomModal = ({ room, onClose }: InviteRoomModalProps) => {
       data-testid="invite-room-modal"
       size={size}
       isOpen
-      onModalClose={onClose}
+      onModalClose={handleClose}
     >
-      <ModalBeta.Header onModalClose={onClose}>
+      <ModalBeta.Header onModalClose={handleClose}>
         {t('webconference.invitation.title')}
       </ModalBeta.Header>
       <ModalBeta.Body>
         <div className="d-flex flex-column gap-12">
-          <InvitationRecipients
-            roomId={room.id}
-            recipients={recipients}
-            onChange={setRecipients}
-          />
-          <FormControl id="invitation-subject">
+          <div ref={recipientsRef}>
+            <InvitationRecipients
+              roomId={room.id}
+              recipients={recipients}
+              error={getError('recipients')}
+              onChange={setRecipients}
+            />
+          </div>
+          <FormControl
+            id={SUBJECT_ID}
+            status={subjectError ? 'invalid' : undefined}
+          >
             <Label>{t('webconference.invitation.subject.label')}</Label>
             <Input
+              ref={subjectRef}
               data-testid="invite-room-modal-subject"
               type="text"
               size="lg"
               value={subject}
               placeholder={t('webconference.invitation.subject.placeholder')}
+              aria-invalid={!!subjectError}
+              aria-describedby={subjectError ? SUBJECT_ERROR_ID : undefined}
               onChange={(event) => setSubject(event.target.value)}
             />
+            {subjectError && (
+              <div
+                id={SUBJECT_ERROR_ID}
+                data-testid="invite-room-modal-subject-error"
+              >
+                <FormText>{subjectError}</FormText>
+              </div>
+            )}
           </FormControl>
-          <p id={MESSAGE_LABEL_ID} className="small mb-0">
-            {t('webconference.invitation.message.label')}
-          </p>
-          {/* The editor takes no label of its own: the group around it carries the name. */}
-          <div
-            data-testid="invite-room-modal-message"
-            role="group"
-            aria-labelledby={MESSAGE_LABEL_ID}
-          >
-            <Editor
-              content={defaultBody}
-              mode="edit"
-              variant="outline"
-              focus={false}
-              onContentChange={({ editor }: { editor: EditorInstance }) =>
-                setBody(editor.getHTML())
-              }
-            />
-          </div>
+          <InvitationMessageField
+            defaultBody={defaultBody}
+            editorRef={editorRef}
+            error={getError('message')}
+            onChange={setBody}
+          />
           <Alert type="warning">
             {t('webconference.invitation.link.warning')}
           </Alert>
         </div>
       </ModalBeta.Body>
       <ModalBeta.Footer>
-        <ButtonBeta
+        <Button
           data-testid="invite-room-modal-cancel"
           variant="ghost"
           color="tertiary"
-          onClick={onClose}
+          onClick={handleClose}
         >
           {t('webconference.cancel')}
-        </ButtonBeta>
-        <ButtonBeta
+        </Button>
+        <Button
           data-testid="invite-room-modal-send"
           leftIcon={<IconSend />}
           isLoading={isSending}
@@ -118,7 +173,7 @@ export const InviteRoomModal = ({ room, onClose }: InviteRoomModalProps) => {
           onClick={handleSend}
         >
           {t('webconference.send')}
-        </ButtonBeta>
+        </Button>
       </ModalBeta.Footer>
     </ModalBeta>
   );

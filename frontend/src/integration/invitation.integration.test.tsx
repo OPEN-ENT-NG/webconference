@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
+import { forwardRef, useImperativeHandle, useRef } from 'react';
 import i18n from '~/i18n';
 import { server } from '~/mocks/server';
 import { baseURL } from '~/services/api/rooms.service';
@@ -19,17 +20,27 @@ type EditorStubProps = {
 };
 
 // ProseMirror needs layout APIs that jsdom lacks (elementFromPoint, getClientRects):
-// a textarea stands for the message editor.
+// a textarea stands for the message editor, with the textbox role of its editable area.
 vi.mock('@edifice.io/react/editor', () => ({
-  Editor: ({ content, onContentChange }: EditorStubProps) => (
-    <textarea
-      aria-label="Éditeur"
-      defaultValue={content}
-      onChange={({ target }) =>
-        onContentChange({ editor: { getHTML: () => target.value } })
-      }
-    />
-  ),
+  Editor: forwardRef(function EditorStub(
+    { content, onContentChange }: EditorStubProps,
+    ref,
+  ) {
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+    useImperativeHandle(ref, () => ({
+      setFocus: () => textareaRef.current?.focus(),
+    }));
+    return (
+      <textarea
+        ref={textareaRef}
+        role="textbox"
+        defaultValue={content}
+        onChange={({ target }) =>
+          onContentChange({ editor: { getHTML: () => target.value } })
+        }
+      />
+    );
+  }),
 }));
 
 const LINK = `${window.location.origin}/webconference/rooms/room-1/join`;
@@ -52,8 +63,8 @@ const openInvitation = async (user: User) => {
     dialog,
     search,
     subjectInput: within(dialog).getByLabelText('Objet'),
-    editor: within(dialog).getByRole<HTMLTextAreaElement>('textbox', {
-      name: 'Éditeur',
+    editor: await within(dialog).findByRole<HTMLTextAreaElement>('textbox', {
+      name: 'Message',
     }),
     sendButton: within(dialog).getByRole('button', { name: 'Envoyer' }),
     findRecipients: () =>
@@ -159,33 +170,32 @@ describe('Sending an invitation', () => {
   test('asks for a recipient, a subject and the room link before sending', async () => {
     const api = mockRoomsApi();
     const { user } = renderApp();
-    const { searchFor, subjectInput, editor, sendButton } =
+    const { search, searchFor, subjectInput, editor, sendButton } =
       await openInvitation(user);
 
     await user.click(sendButton);
-    expect(
-      await findAlert(
-        "Il semble que vous n'ayez sélectionné aucun destinaire !",
-      ),
-    ).toHaveClass('alert-danger');
+    await waitFor(() => expect(search).toHaveFocus());
+    expect(search).toHaveAccessibleDescription(
+      'Ajoutez au moins un destinataire.',
+    );
 
     await searchFor('Marie', 'Marie Dupont');
     await user.clear(subjectInput);
     await user.type(subjectInput, '   ');
     await user.click(sendButton);
-    expect(
-      await findAlert("Il semble que votre invitation n'est pas d'objet !"),
-    ).toHaveClass('alert-danger');
+    expect(subjectInput).toHaveFocus();
+    expect(subjectInput).toHaveAccessibleDescription(
+      "Saisissez l'objet de l'invitation.",
+    );
 
     await user.type(subjectInput, 'Conseil de classe');
     await user.clear(editor);
     await user.type(editor, 'Rendez-vous dans la salle.');
     await user.click(sendButton);
-    expect(
-      await findAlert(
-        'Il semble que votre invitation ne contienne pas le lien de la salle !',
-      ),
-    ).toHaveClass('alert-danger');
+    expect(editor).toHaveFocus();
+    expect(editor).toHaveAccessibleDescription(
+      'Laissez le lien de la salle dans le message.',
+    );
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(invitationRequests(api.requests)).toEqual([]);

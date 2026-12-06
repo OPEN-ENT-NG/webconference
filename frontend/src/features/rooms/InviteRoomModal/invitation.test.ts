@@ -1,6 +1,10 @@
 import { ShareSubject } from '@edifice.io/client';
 import { VisibleType } from '@edifice.io/react';
-import { escapeHtml, getInvitationError, subjectToVisible } from './invitation';
+import {
+  escapeHtml,
+  getInvitationErrors,
+  subjectToVisible,
+} from './invitation';
 
 describe('invitation', () => {
   test('offers the users and groups found by the search as such', () => {
@@ -51,15 +55,18 @@ describe('invitation', () => {
       invitees: ['user-1'],
     };
 
-    expect(getInvitationError(invitation)).toBeNull();
-    expect(getInvitationError({ ...invitation, invitees: [] })).toBe(
-      'webconference.invitation.error.invitees',
-    );
-    expect(getInvitationError({ ...invitation, subject: ' ' })).toBe(
-      'webconference.invitation.error.subject',
-    );
-    expect(getInvitationError({ ...invitation, body: '<p>Bonjour</p>' })).toBe(
-      'webconference.invitation.error.link',
-    );
+    expect(getInvitationErrors(invitation)).toEqual({});
+    expect(
+      getInvitationErrors({
+        link: invitation.link,
+        subject: ' ',
+        body: '<p>Bonjour</p>',
+        invitees: [],
+      }),
+    ).toEqual({
+      recipients: 'webconference.invitation.recipients.required',
+      subject: 'webconference.invitation.subject.required',
+      message: 'webconference.invitation.link.required',
+    });
   });
 });

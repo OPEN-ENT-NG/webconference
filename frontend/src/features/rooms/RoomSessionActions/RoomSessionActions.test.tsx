@@ -296,6 +296,9 @@ describe('ending a session', () => {
     expect(
       await within(details).findByText('Séance non lancée'),
     ).toBeInTheDocument();
+    expect(
+      await screen.findByText('La séance est terminée.'),
+    ).toBeInTheDocument();
   });
 
   test('keeps its message while closing and gives the focus back to the end button', async () => {

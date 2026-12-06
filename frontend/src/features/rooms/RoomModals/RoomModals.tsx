@@ -23,7 +23,7 @@ export const RoomModals = ({ selectedRoom }: { selectedRoom?: Room }) => {
     case 'delete':
       return (
         <DeleteRoomModal
-          roomId={selectedRoom.id}
+          room={selectedRoom}
           onClose={closeModal}
           onDeleted={() => closeModalOnDeletedRoom(selectedRoom.id)}
         />

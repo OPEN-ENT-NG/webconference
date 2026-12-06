@@ -190,10 +190,9 @@ describe('Creating a room from the header', () => {
     const { user } = renderApp();
     const { dialog, nameInput, submitButton } = await openCreateForm(user);
 
-    const structureField = within(dialog).getByRole('group', {
+    const structureSelect = within(dialog).getByRole('combobox', {
       name: 'Établissement',
     });
-    const structureSelect = within(structureField).getByRole('combobox');
     expect(structureSelect).toHaveTextContent('Fake School');
     await user.click(structureSelect);
     await user.click(screen.getByRole('menuitem', { name: 'Other School' }));

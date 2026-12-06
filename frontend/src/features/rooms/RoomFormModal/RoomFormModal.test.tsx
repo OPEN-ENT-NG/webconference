@@ -96,6 +96,9 @@ describe('RoomFormModal', () => {
     await user.click(submitButton);
 
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(
+      await screen.findByText('La salle a été créée.'),
+    ).toBeInTheDocument();
     expect(requests).toEqual([
       {
         method: 'POST',
@@ -320,6 +323,31 @@ describe('RoomFormModal', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
+  test('takes the error of a failed save away with the closed form', async () => {
+    server.use(
+      http.put(
+        `${baseURL}/rooms/:id/:isPublic`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const { user, dialog, onClose, submitButton } = await renderForm(
+      mockRooms[0],
+    );
+
+    await user.click(submitButton);
+    await screen.findByText("La salle n'a pas pu être modifiée.");
+    await user.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+
+    expect(onClose).toHaveBeenCalled();
+    await vi.waitFor(
+      () =>
+        expect(
+          screen.queryByText("La salle n'a pas pu être modifiée."),
+        ).not.toBeInTheDocument(),
+      { timeout: 3000 },
+    );
+  });
+
   test('updates an existing room without sending its session state', async () => {
     const requests = recordRoomRequests();
     const { user, onClose, nameInput, submitButton } = await renderForm(
@@ -332,6 +360,11 @@ describe('RoomFormModal', () => {
     await user.click(submitButton);
 
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(
+      await screen.findByText(
+        'Les modifications de la salle sont enregistrées.',
+      ),
+    ).toBeInTheDocument();
     expect(requests).toEqual([
       {
         method: 'PUT',
@@ -353,12 +386,9 @@ describe('RoomFormModal', () => {
     });
     const { dialog } = await renderForm();
 
-    const structureField = await within(dialog).findByRole('group', {
-      name: 'Établissement',
-    });
-    expect(within(structureField).getByRole('combobox')).toHaveTextContent(
-      'Fake School',
-    );
+    expect(
+      await within(dialog).findByRole('combobox', { name: 'Établissement' }),
+    ).toHaveTextContent('Fake School');
   });
 
   test('creates the room in the structure the user picks', async () => {
@@ -370,10 +400,9 @@ describe('RoomFormModal', () => {
     const { user, dialog, onClose, nameInput, submitButton } =
       await renderForm();
 
-    const structureField = await within(dialog).findByRole('group', {
-      name: 'Établissement',
-    });
-    await user.click(within(structureField).getByRole('combobox'));
+    await user.click(
+      await within(dialog).findByRole('combobox', { name: 'Établissement' }),
+    );
     await user.click(
       await screen.findByRole('menuitem', { name: 'Other School' }),
     );

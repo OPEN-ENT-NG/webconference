@@ -1,5 +1,5 @@
 import {
-  ButtonBeta,
+  Button,
   FormControl,
   FormText,
   Input,
@@ -32,7 +32,10 @@ const NAME_ERROR_ID = 'room-name-error';
 export const RoomFormModal = ({ room, onClose }: RoomFormModalProps) => {
   const { t } = useTranslation('webconference');
   const { structures, hasSeveralStructures } = useUserStructures();
-  const { submitRoom, isSubmitting } = useRoomFormSubmit(room, onClose);
+  const { submitRoom, clearError, isSubmitting } = useRoomFormSubmit(
+    room,
+    onClose,
+  );
   const size = useModalSize('l');
   const {
     register,
@@ -44,6 +47,11 @@ export const RoomFormModal = ({ room, onClose }: RoomFormModalProps) => {
     defaultValues: getRoomFormDefaultValues(room, structures[0]?.id ?? ''),
   });
 
+  const handleClose = () => {
+    clearError();
+    onClose();
+  };
+
   return (
     <ModalBeta
       id="room-form-modal"
@@ -51,9 +59,9 @@ export const RoomFormModal = ({ room, onClose }: RoomFormModalProps) => {
       size={size}
       isOpen
       focusId={NAME_ID}
-      onModalClose={onClose}
+      onModalClose={handleClose}
     >
-      <ModalBeta.Header onModalClose={onClose}>
+      <ModalBeta.Header onModalClose={handleClose}>
         {room ? t('webconference.room.edit') : t('webconference.room.create')}
       </ModalBeta.Header>
       <ModalBeta.Body>
@@ -102,15 +110,15 @@ export const RoomFormModal = ({ room, onClose }: RoomFormModalProps) => {
         </form>
       </ModalBeta.Body>
       <ModalBeta.Footer>
-        <ButtonBeta
+        <Button
           data-testid="room-form-modal-cancel"
           variant="ghost"
           color="tertiary"
-          onClick={onClose}
+          onClick={handleClose}
         >
           {t('webconference.cancel')}
-        </ButtonBeta>
-        <ButtonBeta
+        </Button>
+        <Button
           type="submit"
           form={FORM_ID}
           data-testid="room-form-modal-submit"
@@ -118,7 +126,7 @@ export const RoomFormModal = ({ room, onClose }: RoomFormModalProps) => {
           disabled={isSubmitting}
         >
           {room ? t('webconference.update') : t('webconference.room.submit')}
-        </ButtonBeta>
+        </Button>
       </ModalBeta.Footer>
     </ModalBeta>
   );

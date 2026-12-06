@@ -1,7 +1,7 @@
-import { useEdificeClient, useToast } from '@edifice.io/react';
+import { useEdificeClient } from '@edifice.io/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ERROR_TOAST_OPTIONS } from '~/config/toast';
+import { useActionToast } from '~/hooks/useActionToast';
 import { useRefetchRoomsLater } from '~/hooks/useRefetchRoomsLater';
 import { Room } from '~/models/room';
 import { roomsService } from '~/services/api/rooms.service';
@@ -18,7 +18,7 @@ type StartSessionVariables = {
 
 export const useStartSession = () => {
   const { t } = useTranslation('webconference');
-  const toast = useToast();
+  const toast = useActionToast('session-start');
   const queryClient = useQueryClient();
   const { user } = useEdificeClient();
   const updateCachedRoom = useUpdateCachedRoom();
@@ -38,6 +38,7 @@ export const useStartSession = () => {
       }
 
       joinWindow.location.href = roomsService.getJoinUrl(room.id);
+      toast.clearError();
       // Without a running meeting, the join route opens a new session led by this user.
       if (!isRunning) {
         updateCachedRoom(room.id, {
@@ -50,17 +51,14 @@ export const useStartSession = () => {
     },
     onError: (_error, { joinWindow }) => {
       joinWindow.close();
-      toast.error(t('webconference.session.start.error'), ERROR_TOAST_OPTIONS);
+      toast.error(t('webconference.session.start.error'));
     },
   });
 
   const startSession = (room: Room) => {
     const joinWindow = roomsService.openJoinWindow();
     if (!joinWindow) {
-      toast.error(
-        t('webconference.session.window.blocked'),
-        ERROR_TOAST_OPTIONS,
-      );
+      toast.error(t('webconference.session.window.blocked'));
       return;
     }
     mutate({ room, joinWindow });

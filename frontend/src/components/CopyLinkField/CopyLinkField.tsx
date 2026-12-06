@@ -1,15 +1,8 @@
-import {
-  Alert,
-  ButtonBeta,
-  FormControl,
-  Input,
-  Label,
-  useToast,
-} from '@edifice.io/react';
+import { Alert, Button, FormControl, Input, Label } from '@edifice.io/react';
 import { IconCopy } from '@edifice.io/react/icons';
 import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ERROR_TOAST_OPTIONS } from '~/config/toast';
+import { useActionToast } from '~/hooks/useActionToast';
 
 type CopyLinkFieldProps = {
   id: string;
@@ -25,7 +18,7 @@ export const CopyLinkField = ({
   notice,
 }: CopyLinkFieldProps) => {
   const { t } = useTranslation('webconference');
-  const toast = useToast();
+  const toast = useActionToast('copy-link');
   const noticeId = `${id}-notice`;
 
   const handleCopy = async () => {
@@ -33,7 +26,7 @@ export const CopyLinkField = ({
       await navigator.clipboard.writeText(link);
       toast.success(t('copy.link.success'));
     } catch {
-      toast.error(t('copy.link.error'), ERROR_TOAST_OPTIONS);
+      toast.error(t('copy.link.error'));
     }
   };
 
@@ -65,7 +58,7 @@ export const CopyLinkField = ({
           onFocus={(event) => event.target.select()}
         />
         {/* Every link has its copy button: the name tells them apart, starting with the visible text. */}
-        <ButtonBeta
+        <Button
           data-testid="copy-link-field-copy"
           type="button"
           variant="ghost"
@@ -76,7 +69,7 @@ export const CopyLinkField = ({
           onClick={handleCopy}
         >
           {t('copy.link')}
-        </ButtonBeta>
+        </Button>
       </div>
     </FormControl>
   );

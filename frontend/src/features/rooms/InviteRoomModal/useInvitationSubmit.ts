@@ -1,22 +1,15 @@
-import { useToast } from '@edifice.io/react';
 import { useTranslation } from 'react-i18next';
-import { ERROR_TOAST_OPTIONS } from '~/config/toast';
+import { useActionToast } from '~/hooks/useActionToast';
 import { Invitation } from '~/models/room';
 import { useSendInvitation } from '~/services/queries/rooms.queries';
-import { getInvitationError } from './invitation';
+import { INVITATION_TOAST_ID } from './invitation';
 
 export const useInvitationSubmit = (roomId: string, onDone: () => void) => {
   const { t } = useTranslation('webconference');
-  const toast = useToast();
+  const toast = useActionToast(INVITATION_TOAST_ID);
   const sendInvitation = useSendInvitation();
 
-  const submitInvitation = (invitation: Invitation) => {
-    const error = getInvitationError(invitation);
-    if (error) {
-      toast.error(t(error), ERROR_TOAST_OPTIONS);
-      return;
-    }
-
+  const submitInvitation = (invitation: Invitation) =>
     sendInvitation.mutate(
       { roomId, invitation },
       {
@@ -24,14 +17,13 @@ export const useInvitationSubmit = (roomId: string, onDone: () => void) => {
           toast.success(t('webconference.invitation.success'));
           onDone();
         },
-        onError: () =>
-          toast.error(
-            t('webconference.invitation.send.error'),
-            ERROR_TOAST_OPTIONS,
-          ),
+        onError: () => toast.error(t('webconference.invitation.send.error')),
       },
     );
-  };
 
-  return { submitInvitation, isSending: sendInvitation.isPending };
+  return {
+    submitInvitation,
+    clearError: toast.clearError,
+    isSending: sendInvitation.isPending,
+  };
 };

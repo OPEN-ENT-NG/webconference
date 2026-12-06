@@ -1,9 +1,8 @@
-import { useToast } from '@edifice.io/react';
 import { IconRefresh } from '@edifice.io/react/icons';
 import { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ERROR_TOAST_OPTIONS } from '~/config/toast';
 import { ConfirmationModal } from '~/features/rooms/ConfirmationModal/ConfirmationModal';
+import { useActionToast } from '~/hooks/useActionToast';
 import { useRegenerateGuestLink } from '~/services/queries/rooms.queries';
 
 type RegenerateGuestLinkModalProps = {
@@ -20,7 +19,7 @@ export const RegenerateGuestLinkModal = ({
   onClose,
 }: RegenerateGuestLinkModalProps) => {
   const { t } = useTranslation('webconference');
-  const toast = useToast();
+  const toast = useActionToast('guest-link');
   const regenerateGuestLink = useRegenerateGuestLink();
 
   const handleConfirm = () =>
@@ -28,10 +27,7 @@ export const RegenerateGuestLinkModal = ({
       onSuccess: () =>
         toast.success(t('webconference.guest.link.regenerate.success')),
       onError: () =>
-        toast.error(
-          t('webconference.guest.link.regenerate.error'),
-          ERROR_TOAST_OPTIONS,
-        ),
+        toast.error(t('webconference.guest.link.regenerate.error')),
       onSettled: onClose,
     });
 

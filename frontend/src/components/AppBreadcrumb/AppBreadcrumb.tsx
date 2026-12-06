@@ -33,7 +33,7 @@ export const AppBreadcrumb = () => {
   return (
     // Full width on small screens, it sends the header actions to a row of their own.
     <nav
-      aria-label={t('breadcrumb')}
+      aria-label={t('webconference.breadcrumb', { ns: 'webconference' })}
       className={`d-flex align-items-center col-12 col-md-auto ${getIconClass(app)}`}
     >
       <ol className="breadcrumb d-flex align-items-center mb-0">

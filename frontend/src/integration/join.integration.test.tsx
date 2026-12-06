@@ -61,7 +61,7 @@ describe('Joining a room from its link', () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('navigation', { name: 'breadcrumb' }),
+      screen.getByRole('navigation', { name: "Fil d'Ariane" }),
     ).toHaveTextContent('Visioconférence');
 
     server.use(
@@ -99,7 +99,7 @@ describe('Waiting for a room to open', () => {
       "L'organisateur n'a pas encore démarré la séance. Gardez cette page ouverte : vous rejoindrez la séance dès son ouverture.",
     );
     expect(
-      screen.getByRole('navigation', { name: 'breadcrumb' }),
+      screen.getByRole('navigation', { name: "Fil d'Ariane" }),
     ).toHaveTextContent('Visioconférence');
     expect(
       screen.queryByRole('button', { name: 'Créer une salle' }),

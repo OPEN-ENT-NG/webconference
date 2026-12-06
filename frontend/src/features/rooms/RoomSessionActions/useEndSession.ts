@@ -1,8 +1,7 @@
-import { useToast } from '@edifice.io/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ERROR_TOAST_OPTIONS } from '~/config/toast';
+import { useActionToast } from '~/hooks/useActionToast';
 import { useRefetchRoomsLater } from '~/hooks/useRefetchRoomsLater';
 import { MeetingInfo, Room } from '~/models/room';
 import {
@@ -18,7 +17,7 @@ type PendingEnd = {
 
 export const useEndSession = () => {
   const { t } = useTranslation('webconference');
-  const toast = useToast();
+  const toast = useActionToast('session-end');
   const queryClient = useQueryClient();
   const updateCachedRoom = useUpdateCachedRoom();
   const refetchRoomsLater = useRefetchRoomsLater();
@@ -48,8 +47,7 @@ export const useEndSession = () => {
       setHasEnded(false);
       setIsConfirmOpen(true);
     },
-    onError: () =>
-      toast.error(t('webconference.room.end.error'), ERROR_TOAST_OPTIONS),
+    onError: () => toast.error(t('webconference.room.end.error')),
   });
 
   // Only the open confirmation calls it, and it opens with the pending end set.
@@ -60,9 +58,9 @@ export const useEndSession = () => {
         updateCachedRoom(room.id, { active_session: null, opener: null });
         setHasEnded(true);
         setIsConfirmOpen(false);
+        toast.success(t('webconference.session.end.success'));
       },
-      onError: () =>
-        toast.error(t('webconference.room.end.error'), ERROR_TOAST_OPTIONS),
+      onError: () => toast.error(t('webconference.room.end.error')),
     });
   };
 
@@ -74,6 +72,9 @@ export const useEndSession = () => {
     meetingInfo: pendingEnd?.meetingInfo ?? null,
     isEnding: endRoom.isPending,
     confirmEnd,
-    cancelEnd: () => setIsConfirmOpen(false),
+    cancelEnd: () => {
+      toast.clearError();
+      setIsConfirmOpen(false);
+    },
   };
 };

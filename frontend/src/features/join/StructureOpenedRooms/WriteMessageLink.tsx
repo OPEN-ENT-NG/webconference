@@ -18,11 +18,11 @@ export const WriteMessageLink = ({
   const { t } = useTranslation('webconference');
 
   return (
-    // ButtonBeta cannot render a link: this <a> borrows its ghost button classes.
+    // Button cannot render a link: this <a> borrows its ghost button classes.
     <a
       data-testid="write-message-link"
       href={getWriteMessageUrl(userId)}
-      className="btn-beta btn-beta-default btn-beta--ghost btn-beta--with-left-icon"
+      className="btn btn-ghost-primary btn-md"
     >
       <span>
         <IconSend />
