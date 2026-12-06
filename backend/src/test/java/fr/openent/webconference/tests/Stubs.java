@@ -16,6 +16,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 final class Stubs {
     private Stubs() {
@@ -44,11 +45,24 @@ final class Stubs {
         };
     }
 
-    /** The first answer of a callback-style call, as a future. */
-    static <T> Future<Either<String, T>> answerOf(Consumer<Handler<Either<String, T>>> call) {
-        Promise<Either<String, T>> answer = Promise.promise();
-        call.accept(answer::tryComplete);
-        return answer.future();
+    /** The first answer of a callback-style call made on an event loop (see {@link #onEventLoop}), as a future. */
+    static <T> Future<Either<String, T>> answerOf(Vertx vertx, Consumer<Handler<Either<String, T>>> call) {
+        return onEventLoop(vertx, () -> {
+            Promise<Either<String, T>> answer = Promise.promise();
+            call.accept(answer::tryComplete);
+            return answer.future();
+        });
+    }
+
+    /**
+     * Makes a call on an event loop, as the routes do. Made from the test thread, a call to the BBB client races with
+     * the answer of the fake server: when the answer ends before the client has set its handlers, the body is lost and
+     * the test hangs until its timeout.
+     */
+    static <T> Future<T> onEventLoop(Vertx vertx, Supplier<Future<T>> call) {
+        Promise<T> result = Promise.promise();
+        vertx.runOnContext(v -> call.get().onComplete(result));
+        return result.future();
     }
 
     /** Waits on the test thread, so that Mockito's timed checks never block an event loop. */

@@ -2,6 +2,7 @@ package fr.openent.webconference.tests;
 
 import fr.openent.webConference.bigbluebutton.BigBlueButton;
 import fr.openent.webConference.tiers.MeetingStatus;
+import io.vertx.core.Future;
 import io.vertx.core.Vertx;
 import io.vertx.ext.unit.TestContext;
 import io.vertx.ext.unit.junit.VertxUnitRunner;
@@ -15,6 +16,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HashMap;
 import java.util.Map;
+
+import static fr.openent.webconference.tests.Stubs.onEventLoop;
 
 @RunWith(VertxUnitRunner.class)
 public class BigBlueButtonGuestTest {
@@ -62,6 +65,10 @@ public class BigBlueButtonGuestTest {
         vertx.close(ctx.asyncAssertSuccess());
     }
 
+    private Future<MeetingStatus> meetingStatus(String meetingId) {
+        return onEventLoop(vertx, () -> bbb.getMeetingStatus(meetingId));
+    }
+
     @Test
     public void guestRedirectUrlIsSignedWithTheGuestFlag(TestContext ctx) throws Exception {
         String url = bbb.getGuestRedirectURL("session-1", "Jean Dupont (invité)", "attendee-pw");
@@ -86,36 +93,36 @@ public class BigBlueButtonGuestTest {
 
     @Test
     public void runningMeetingIsRunning(TestContext ctx) {
-        bbb.getMeetingStatus("running").onComplete(ctx.asyncAssertSuccess(status ->
+        meetingStatus("running").onComplete(ctx.asyncAssertSuccess(status ->
                 ctx.assertEquals(MeetingStatus.RUNNING, status)));
     }
 
     @Test
     public void createdButEmptyMeetingIsNotRunning(TestContext ctx) {
-        bbb.getMeetingStatus("created").onComplete(ctx.asyncAssertSuccess(status ->
+        meetingStatus("created").onComplete(ctx.asyncAssertSuccess(status ->
                 ctx.assertEquals(MeetingStatus.NOT_RUNNING, status)));
     }
 
     @Test
     public void meetingWithAnEndTimeIsEnded(TestContext ctx) {
-        bbb.getMeetingStatus("ended").onComplete(ctx.asyncAssertSuccess(status ->
+        meetingStatus("ended").onComplete(ctx.asyncAssertSuccess(status ->
                 ctx.assertEquals(MeetingStatus.ENDED, status)));
     }
 
     @Test
     public void unknownMeetingIsEnded(TestContext ctx) {
-        bbb.getMeetingStatus("unknown").onComplete(ctx.asyncAssertSuccess(status ->
+        meetingStatus("unknown").onComplete(ctx.asyncAssertSuccess(status ->
                 ctx.assertEquals(MeetingStatus.ENDED, status)));
     }
 
     @Test
     public void refusedRequestFails(TestContext ctx) {
-        bbb.getMeetingStatus("refused").onComplete(ctx.asyncAssertFailure());
+        meetingStatus("refused").onComplete(ctx.asyncAssertFailure());
     }
 
     @Test
     public void unreadableResponseFails(TestContext ctx) {
-        bbb.getMeetingStatus("garbage").onComplete(ctx.asyncAssertFailure());
+        meetingStatus("garbage").onComplete(ctx.asyncAssertFailure());
     }
 
     private static String sha1(String value) throws Exception {

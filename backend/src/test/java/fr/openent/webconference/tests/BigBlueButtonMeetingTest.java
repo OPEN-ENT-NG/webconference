@@ -54,7 +54,7 @@ public class BigBlueButtonMeetingTest {
     }
 
     private Future<Either<String, String>> create(BigBlueButton client, boolean waitingRoom, String streamURL) {
-        return answerOf(handler -> client.create("Ma salle été", "m-1", "room-1", "mod-pw", "att-pw", "0750001A", "fr",
+        return answerOf(vertx, handler -> client.create("Ma salle été", "m-1", "room-1", "mod-pw", "att-pw", "0750001A", "fr",
                 waitingRoom, streamURL, handler));
     }
 
@@ -63,11 +63,11 @@ public class BigBlueButtonMeetingTest {
     }
 
     private Future<Either<String, String>> join(BigBlueButton client) {
-        return answerOf(handler -> client.join(joinUrl(), handler));
+        return answerOf(vertx, handler -> client.join(joinUrl(), handler));
     }
 
     private Future<Either<String, Boolean>> end() {
-        return answerOf(handler -> bbb.end("m-1", "mod-pw", handler));
+        return answerOf(vertx, handler -> bbb.end("m-1", "mod-pw", handler));
     }
 
     private String joinUrl() {

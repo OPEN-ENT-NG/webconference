@@ -23,6 +23,7 @@ import static fr.openent.webconference.tests.FakeBigBlueButton.failure;
 import static fr.openent.webconference.tests.FakeBigBlueButton.response;
 import static fr.openent.webconference.tests.FakeBigBlueButton.signed;
 import static fr.openent.webconference.tests.Stubs.answerOf;
+import static fr.openent.webconference.tests.Stubs.onEventLoop;
 
 /** Asking a BigBlueButton server about a meeting, its stream and the webhook. */
 @RunWith(VertxUnitRunner.class)
@@ -50,28 +51,32 @@ public class BigBlueButtonQueryTest {
         vertx.close(ctx.asyncAssertSuccess());
     }
 
-    private static Future<Either<String, Boolean>> isRunning(BigBlueButton client) {
-        return answerOf(handler -> client.isMeetingRunning("m-1", handler));
+    private Future<Either<String, Boolean>> isRunning(BigBlueButton client) {
+        return answerOf(vertx, handler -> client.isMeetingRunning("m-1", handler));
     }
 
-    private static Future<Either<String, JsonObject>> meetingInfo(BigBlueButton client) {
-        return answerOf(handler -> client.getMeetingInfo("m-1", handler));
+    private Future<Either<String, JsonObject>> meetingInfo(BigBlueButton client) {
+        return answerOf(vertx, handler -> client.getMeetingInfo("m-1", handler));
     }
 
-    private static Future<Either<String, Boolean>> startStreaming(BigBlueButton client) {
-        return answerOf(handler -> client.startStreaming("m-1", handler));
+    private Future<Either<String, Boolean>> startStreaming(BigBlueButton client) {
+        return answerOf(vertx, handler -> client.startStreaming("m-1", handler));
     }
 
-    private static Future<Either<String, Boolean>> stopStreaming(BigBlueButton client) {
-        return answerOf(handler -> client.stopStreaming("m-1", handler));
+    private Future<Either<String, Boolean>> stopStreaming(BigBlueButton client) {
+        return answerOf(vertx, handler -> client.stopStreaming("m-1", handler));
     }
 
-    private static Future<Either<String, String>> addWebHook(BigBlueButton client) {
-        return answerOf(handler -> client.addWebHook(SOURCE + "/webconference/webhook", handler));
+    private Future<Either<String, String>> addWebHook(BigBlueButton client) {
+        return answerOf(vertx, handler -> client.addWebHook(SOURCE + "/webconference/webhook", handler));
     }
 
-    private static Future<Either<String, Boolean>> end(BigBlueButton client) {
-        return answerOf(handler -> client.end("m-1", "mod-pw", handler));
+    private Future<Either<String, Boolean>> end(BigBlueButton client) {
+        return answerOf(vertx, handler -> client.end("m-1", "mod-pw", handler));
+    }
+
+    private Future<MeetingStatus> meetingStatus(String meetingId) {
+        return onEventLoop(vertx, () -> bbb.getMeetingStatus(meetingId));
     }
 
     private <T> void assertFailsWhenUnreachable(TestContext ctx, Function<BigBlueButton, Future<Either<String, T>>> call) {
@@ -157,7 +162,7 @@ public class BigBlueButtonQueryTest {
     public void meetingStatusRequestIsSigned(TestContext ctx) {
         server.reply("getMeetingInfo", response("SUCCESS", "running", "true", "endTime", "0"));
 
-        bbb.getMeetingStatus("m-1").onComplete(ctx.asyncAssertSuccess(status -> {
+        meetingStatus("m-1").onComplete(ctx.asyncAssertSuccess(status -> {
             ctx.assertEquals(MeetingStatus.RUNNING, status);
             ctx.assertEquals(signed("getMeetingInfo", "meetingID=m-1"), server.last().query);
             ctx.assertEquals(SOURCE, server.last().headers.get("Client-Server"));
@@ -168,14 +173,14 @@ public class BigBlueButtonQueryTest {
     public void unreadableEndTimeDoesNotEndTheMeeting(TestContext ctx) {
         server.reply("getMeetingInfo", response("SUCCESS", "running", "true", "endTime", "soon"));
 
-        bbb.getMeetingStatus("m-1").onComplete(ctx.asyncAssertSuccess(status -> ctx.assertEquals(MeetingStatus.RUNNING, status)));
+        meetingStatus("m-1").onComplete(ctx.asyncAssertSuccess(status -> ctx.assertEquals(MeetingStatus.RUNNING, status)));
     }
 
     @Test
     public void meetingStatusAnsweredWithAnHttpErrorFails(TestContext ctx) {
         server.reply("getMeetingInfo", 500, response("SUCCESS", "running", "true"));
 
-        bbb.getMeetingStatus("m-1").onComplete(ctx.asyncAssertFailure());
+        meetingStatus("m-1").onComplete(ctx.asyncAssertFailure());
     }
 
     @Test
@@ -249,36 +254,36 @@ public class BigBlueButtonQueryTest {
     @Ignore(UNREACHABLE_BUG)
     @Test(timeout = NO_ANSWER_TIMEOUT_MS)
     public void runningCheckOnAnUnreachableServerFails(TestContext ctx) {
-        assertFailsWhenUnreachable(ctx, BigBlueButtonQueryTest::isRunning);
+        assertFailsWhenUnreachable(ctx, this::isRunning);
     }
 
     @Ignore(UNREACHABLE_BUG)
     @Test(timeout = NO_ANSWER_TIMEOUT_MS)
     public void meetingInfoOnAnUnreachableServerFails(TestContext ctx) {
-        assertFailsWhenUnreachable(ctx, BigBlueButtonQueryTest::meetingInfo);
+        assertFailsWhenUnreachable(ctx, this::meetingInfo);
     }
 
     @Ignore(UNREACHABLE_BUG)
     @Test(timeout = NO_ANSWER_TIMEOUT_MS)
     public void endOnAnUnreachableServerFails(TestContext ctx) {
-        assertFailsWhenUnreachable(ctx, BigBlueButtonQueryTest::end);
+        assertFailsWhenUnreachable(ctx, this::end);
     }
 
     @Ignore(UNREACHABLE_BUG)
     @Test(timeout = NO_ANSWER_TIMEOUT_MS)
     public void startStreamingOnAnUnreachableServerFails(TestContext ctx) {
-        assertFailsWhenUnreachable(ctx, BigBlueButtonQueryTest::startStreaming);
+        assertFailsWhenUnreachable(ctx, this::startStreaming);
     }
 
     @Ignore(UNREACHABLE_BUG)
     @Test(timeout = NO_ANSWER_TIMEOUT_MS)
     public void stopStreamingOnAnUnreachableServerFails(TestContext ctx) {
-        assertFailsWhenUnreachable(ctx, BigBlueButtonQueryTest::stopStreaming);
+        assertFailsWhenUnreachable(ctx, this::stopStreaming);
     }
 
     @Ignore(UNREACHABLE_BUG)
     @Test(timeout = NO_ANSWER_TIMEOUT_MS)
     public void webhookRegistrationOnAnUnreachableServerFails(TestContext ctx) {
-        assertFailsWhenUnreachable(ctx, BigBlueButtonQueryTest::addWebHook);
+        assertFailsWhenUnreachable(ctx, this::addWebHook);
     }
 }
