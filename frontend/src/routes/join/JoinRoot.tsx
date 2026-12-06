@@ -1,6 +1,6 @@
-import { AppHeader, LoadingScreen, useEdificeClient } from '@edifice.io/react';
+import { LoadingScreen, useEdificeClient } from '@edifice.io/react';
 import { Outlet } from 'react-router-dom';
-import { AppBreadcrumb } from '~/components/AppBreadcrumb/AppBreadcrumb';
+import { AppPageHeader } from '~/components/AppPageHeader/AppPageHeader';
 import { AppPageLayout } from '~/components/AppPageLayout/AppPageLayout';
 
 // Layout of the window opened to join a room: no room management there.
@@ -12,11 +12,7 @@ export const JoinRoot = () => {
   return (
     <AppPageLayout
       data-testid="join-root"
-      appHeader={
-        <AppHeader data-testid="join-root-header">
-          <AppBreadcrumb />
-        </AppHeader>
-      }
+      appHeader={<AppPageHeader data-testid="join-root-header" />}
     >
       <Outlet />
     </AppPageLayout>

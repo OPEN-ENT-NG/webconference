@@ -39,7 +39,7 @@ export const CopyLinkField = ({
 
   return (
     <FormControl id={id} data-testid="copy-link-field">
-      <Label className="fw-bold">{label}</Label>
+      <Label className="body fw-bold">{label}</Label>
       {/* Alert takes no id: the wrapper carries the one the field's description points to. */}
       {notice && (
         <div

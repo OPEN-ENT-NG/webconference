@@ -22,7 +22,12 @@ export const AppPageLayout = ({
     // The columns scroll mode stretches the content down to the bottom of the window.
     // The main area is capped at 136rem and only it carries the background: the root carries it
     // too, to cover the sides of wide screens. Fixed to the window, both images line up.
-    <PageLayout scrollMode="columns" data-background={background} {...props}>
+    <PageLayout
+      scrollMode="columns"
+      noPadding={{ content: true }}
+      data-background={background}
+      {...props}
+    >
       <PageLayout.Header
         data-testid="app-page-layout-header"
         onNotificationsClick={toggleOverlay}
@@ -32,9 +37,10 @@ export const AppPageLayout = ({
         className="d-flex flex-column"
       >
         {/* As in the page template of the mockups: the app header and the page sit on a
-            white sheet laid over the background, 48px from the edges of large screens.
-            A flex column, it lets the page stretch down to the bottom of the window. */}
-        <div className="flex-grow-1 d-flex flex-column bg-white shadow-primitive px-16 mx-lg-16">
+            white sheet laid over the background, 48px from the edges of large screens and
+            across the whole width of smaller ones. A flex column, it lets the page stretch
+            down to the bottom of the window. */}
+        <div className="flex-grow-1 d-flex flex-column bg-white shadow-primitive px-16 mx-lg-48">
           {appHeader}
           {children}
         </div>

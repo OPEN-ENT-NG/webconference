@@ -27,7 +27,7 @@ export const RoomDetails = ({ room }: { room: Room }) => {
     >
       <div className="d-flex flex-column gap-16">
         <div className="d-flex align-items-start gap-12">
-          <div className="d-flex flex-column align-items-start gap-4 flex-fill overflow-hidden">
+          <div className="d-flex flex-column align-items-start gap-8 gap-lg-4 flex-fill overflow-hidden">
             {/* Focusable so a room chosen in the stacked list moves the focus to its details. */}
             <Heading
               id={ROOM_DETAILS_TITLE_ID}

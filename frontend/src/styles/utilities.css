@@ -6,3 +6,9 @@
 .shadow-primitive {
   box-shadow: var(--primitive-box-shadow);
 }
+
+/* TODO: remove once the framework release keeps noPadding below 768px: its mobile rule on
+   .pagelayout-content comes later with the same specificity and puts the 16px back. */
+.pagelayout-content.pagelayout-content--no-padding {
+  --pagelayout-content-padding-x: 0;
+}

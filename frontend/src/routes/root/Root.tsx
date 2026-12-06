@@ -1,6 +1,6 @@
-import { AppHeader, LoadingScreen, useEdificeClient } from '@edifice.io/react';
+import { LoadingScreen, useEdificeClient } from '@edifice.io/react';
 import { Outlet } from 'react-router-dom';
-import { AppBreadcrumb } from '~/components/AppBreadcrumb/AppBreadcrumb';
+import { AppPageHeader } from '~/components/AppPageHeader/AppPageHeader';
 import { AppPageLayout } from '~/components/AppPageLayout/AppPageLayout';
 import { RoomsProvider } from '~/features/rooms/RoomsProvider/RoomsProvider';
 import { HeaderActions } from './HeaderActions';
@@ -15,9 +15,10 @@ export const Root = () => {
       <AppPageLayout
         data-testid="root"
         appHeader={
-          <AppHeader data-testid="root-header" render={() => <HeaderActions />}>
-            <AppBreadcrumb />
-          </AppHeader>
+          <AppPageHeader
+            data-testid="root-header"
+            actions={<HeaderActions />}
+          />
         }
       >
         <Outlet />
