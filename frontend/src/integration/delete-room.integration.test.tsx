@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
+import { waitForDialogToClose } from '~/mocks/dialog';
 import { mockRooms } from '~/mocks/rooms';
 import { server } from '~/mocks/server';
 import { baseURL } from '~/services/api/rooms.service';
@@ -32,9 +33,7 @@ describe('Deleting a room from the options menu', () => {
     );
     await user.click(within(dialog).getByRole('button', { name: 'Annuler' }));
 
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    );
+    await waitForDialogToClose();
     expect(
       screen.getByRole('button', { name: 'Actions sur la salle' }),
     ).toHaveFocus();

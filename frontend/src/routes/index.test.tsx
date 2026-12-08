@@ -18,7 +18,8 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
-describe('router', () => {
+// Each case loads the whole route tree again, which can take seconds when the whole suite runs.
+describe('router', { timeout: 15_000 }, () => {
   test('serves the pages at the root of the development server', async () => {
     window.history.replaceState(null, '', '/join/room-1/waiting');
     const { basename, router } = await importRoutes(false);

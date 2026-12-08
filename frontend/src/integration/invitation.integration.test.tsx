@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { forwardRef, useImperativeHandle, useRef } from 'react';
 import i18n from '~/i18n';
+import { waitForDialogToClose } from '~/mocks/dialog';
 import { server } from '~/mocks/server';
 import { baseURL } from '~/services/api/rooms.service';
 import { fillIndexedPlaceholders } from '~/utils/placeholders';
@@ -222,9 +223,7 @@ describe('Sending an invitation', () => {
     expect(
       await findAlert('Votre invitation a bien été envoyée !'),
     ).toHaveClass('alert-success');
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    );
+    await waitForDialogToClose();
     await waitFor(() =>
       expect(invitationRequests(api.requests)).toEqual([
         {

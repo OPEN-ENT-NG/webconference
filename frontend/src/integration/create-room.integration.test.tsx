@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
+import { waitForDialogToClose } from '~/mocks/dialog';
 import { server } from '~/mocks/server';
 import { baseURL } from '~/services/api/rooms.service';
 import {
@@ -157,9 +158,7 @@ describe('Creating a room from the header', () => {
         },
       ]),
     );
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    );
+    await waitForDialogToClose();
     expect(await findRoomButton('Atelier théâtre')).toHaveAttribute(
       'aria-current',
       'true',

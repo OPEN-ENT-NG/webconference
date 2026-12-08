@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { waitForDialogToClose } from '~/mocks/dialog';
 import { renderWithRooms } from '~/mocks/render';
 import { mockRoomRecord, mockRooms } from '~/mocks/rooms';
 import { server } from '~/mocks/server';
@@ -54,9 +55,7 @@ describe('regenerating the guest link', () => {
     expect(guestLink).toHaveAccessibleDescription(
       /^Ce lien vaut pour la prochaine séance/,
     );
-    await vi.waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    );
+    await waitForDialogToClose();
     expect(listCalls).toBe(1);
   });
 
@@ -98,9 +97,7 @@ describe('regenerating the guest link', () => {
     // The dialog is still on screen while it fades out.
     await user.click(within(dialog).getByTestId('confirmation-modal-confirm'));
 
-    await vi.waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    );
+    await waitForDialogToClose();
     expect(regenerateCalls).toBe(0);
   });
 

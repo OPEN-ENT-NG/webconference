@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { waitForDialogToClose } from '~/mocks/dialog';
 import { mockUserInfo } from '~/mocks/handlers';
 import { renderWithRooms } from '~/mocks/render';
 import { mockRooms } from '~/mocks/rooms';
@@ -317,9 +318,7 @@ describe('ending a session', () => {
       '4 participants, dont 1 modérateur, sont encore connectés. Terminer la séance les déconnectera tous.',
     );
     expect(endButton).toHaveFocus();
-    await vi.waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    );
+    await waitForDialogToClose();
   });
 
   test('gives the focus to the start button once the session ended', async () => {
@@ -407,9 +406,7 @@ describe('ending a session', () => {
       within(dialog).getByRole('button', { name: 'Terminer la séance' }),
     );
 
-    await vi.waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    );
+    await waitForDialogToClose();
     expect(endCalls).toBe(0);
     expect(within(details).getByText('Séance en cours')).toBeInTheDocument();
   });
