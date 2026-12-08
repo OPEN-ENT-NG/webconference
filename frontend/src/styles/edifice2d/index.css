@@ -1,0 +1,9 @@
+/* The edifice2d look of the legacy text styles and framework components the app renders, which
+   the theme does not cover yet. */
+@import './typography.css';
+@import './buttons.css';
+@import './card.css';
+@import './badge.css';
+@import './dropdown.css';
+@import './editor.css';
+@import './table.css';

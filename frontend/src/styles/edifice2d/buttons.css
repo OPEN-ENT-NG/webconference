@@ -1,0 +1,133 @@
+/* The legacy Button and IconButton (.btn) are only themed for neo and one: the variants the app
+   renders take the ButtonBeta values. The 2px border comes out of the padding, so they keep the
+   ButtonBeta size. */
+[data-product='edifice2d']
+  .btn:is(
+    .btn-primary,
+    .btn-danger,
+    .btn-outline-primary,
+    .btn-ghost-primary,
+    .btn-ghost-tertiary
+  ) {
+  --edifice-btn-font-family: var(--font-button-family);
+  --edifice-btn-font-size: var(--font-button-size);
+  --edifice-btn-font-weight: var(--font-weight-bold);
+  --edifice-btn-line-height: var(--font-button-lineheight);
+  --edifice-btn-border-radius: var(--radius-button);
+  --edifice-btn-border-width: var(--primitive-numbers-2);
+  --edifice-btn-padding-y: calc(
+    var(--primitive-spacer-8) - var(--edifice-btn-border-width)
+  );
+  --edifice-btn-padding-x: calc(
+    var(--primitive-spacer-24) - var(--edifice-btn-border-width)
+  );
+}
+
+[data-product='edifice2d'] .btn.btn-icon.btn-ghost-tertiary {
+  --edifice-btn-padding-x: calc(
+    var(--primitive-spacer-8) - var(--edifice-btn-border-width)
+  );
+}
+
+[data-product='edifice2d'] .btn.btn-ghost-tertiary {
+  --edifice-btn-font-family: var(--font-button-tertiary-family);
+  --edifice-btn-font-size: var(--font-button-tertiary-size);
+  --edifice-btn-line-height: var(--font-button-tertiary-lineheight);
+}
+
+[data-product='edifice2d']
+  .btn:is(
+    .btn-primary,
+    .btn-danger,
+    .btn-outline-primary,
+    .btn-ghost-primary,
+    .btn-ghost-tertiary
+  ):is(:hover, :focus-visible)
+  > span {
+  transform: translateY(calc(-1 * var(--primitive-spacer-2)));
+}
+
+[data-product='edifice2d'] .btn:active > span {
+  transform: none;
+}
+
+[data-product='edifice2d'] .btn-primary {
+  --edifice-btn-bg: var(--color-buttons-primary-default);
+  --edifice-btn-border-color: var(--color-buttons-primary-default);
+  --edifice-btn-color: var(--color-text-button-primary-filled-default);
+  --edifice-btn-hover-bg: var(--color-buttons-primary-default);
+  --edifice-btn-hover-border-color: var(--color-buttons-primary-default);
+  --edifice-btn-hover-color: var(--color-text-button-primary-filled-default);
+  --edifice-btn-active-bg: var(--color-buttons-primary-dark);
+  --edifice-btn-active-border-color: var(--color-buttons-primary-dark);
+  --edifice-btn-active-color: var(--color-text-button-primary-filled-default);
+  --edifice-btn-disabled-bg: var(--color-buttons-primary-light);
+  --edifice-btn-disabled-border-color: var(--color-buttons-primary-light);
+  --edifice-btn-disabled-color: var(--color-text-button-primary-filled-disable);
+}
+
+[data-product='edifice2d'] .btn-outline-primary {
+  --edifice-btn-bg: transparent;
+  --edifice-btn-border-color: var(--color-buttons-primary-default);
+  --edifice-btn-color: var(--color-text-button-primary-other-default);
+  --edifice-btn-hover-bg: transparent;
+  --edifice-btn-hover-border-color: var(--color-buttons-primary-default);
+  --edifice-btn-hover-color: var(--color-text-button-primary-other-default);
+  --edifice-btn-active-bg: var(--color-buttons-primary-pale);
+  --edifice-btn-active-border-color: var(--color-buttons-primary-dark);
+  --edifice-btn-active-color: var(--color-text-button-primary-other-default);
+  --edifice-btn-disabled-bg: transparent;
+  --edifice-btn-disabled-border-color: var(--color-buttons-primary-light);
+  --edifice-btn-disabled-color: var(--color-text-button-primary-other-disable);
+}
+
+[data-product='edifice2d'] .btn-danger {
+  --edifice-btn-bg: var(--color-support-danger-500);
+  --edifice-btn-border-color: var(--color-support-danger-500);
+  --edifice-btn-color: var(--primitive-white);
+  --edifice-btn-hover-bg: var(--color-support-danger-500);
+  --edifice-btn-hover-border-color: var(--color-support-danger-500);
+  --edifice-btn-hover-color: var(--primitive-white);
+  --edifice-btn-active-bg: var(--color-support-danger-700);
+  --edifice-btn-active-border-color: var(--color-support-danger-700);
+  --edifice-btn-active-color: var(--primitive-white);
+  --edifice-btn-disabled-bg: var(--color-support-danger-300);
+  --edifice-btn-disabled-border-color: var(--color-support-danger-300);
+  --edifice-btn-disabled-color: var(--primitive-white);
+}
+
+[data-product='edifice2d'] .btn-ghost-primary {
+  --edifice-btn-color: var(--color-text-button-primary-other-default);
+  --edifice-btn-hover-color: var(--color-text-button-primary-other-default);
+  --edifice-btn-active-color: var(--color-text-button-primary-other-default);
+  --edifice-btn-disabled-color: var(--color-text-button-primary-other-disable);
+}
+
+[data-product='edifice2d'] .btn-ghost-tertiary {
+  --edifice-btn-color: var(--color-text-button-tertiary-other-default);
+  --edifice-btn-hover-color: var(--color-text-button-tertiary-other-default);
+  --edifice-btn-active-color: var(--color-text-button-tertiary-other-default);
+  --edifice-btn-disabled-color: var(--color-text-button-tertiary-other-disable);
+}
+
+[data-product='edifice2d'] .btn:is(.btn-ghost-primary, .btn-ghost-tertiary) {
+  --edifice-btn-bg: transparent;
+  --edifice-btn-border-color: transparent;
+  --edifice-btn-hover-bg: var(--primitive-grey-100);
+  --edifice-btn-hover-border-color: transparent;
+  --edifice-btn-active-bg: var(--primitive-grey-200);
+  --edifice-btn-active-border-color: transparent;
+  --edifice-btn-disabled-bg: transparent;
+  --edifice-btn-disabled-border-color: transparent;
+}
+
+/* Every product gives the legacy ghost buttons a fixed 40px height. */
+[data-product='edifice2d']
+  .btn:is(.btn-ghost-primary, .btn-ghost-tertiary):not(.btn-icon) {
+  height: auto;
+}
+
+[data-product='edifice2d']
+  .btn:is(.btn-ghost-primary, .btn-ghost-tertiary):focus-visible {
+  outline-color: var(--color-text-button-primary-other-default);
+}

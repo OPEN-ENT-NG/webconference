@@ -1,0 +1,33 @@
+/* The dropdown menu and the Select trigger read the neo palette (secondary blue for focus and
+   selection, Bootstrap shadow). The menu shadow also goes to --edifice-box-shadow, read by the
+   !important shadow utility of the React DropdownMenu. */
+[data-product='edifice2d'] .dropdown-menu {
+  --edifice-box-shadow: var(--primitive-box-shadow);
+
+  box-shadow: var(--primitive-box-shadow);
+}
+
+/* The Select trigger takes the look of the Input. */
+[data-product='edifice2d'] .dropdown-toggle.default {
+  color: var(--primitive-text-color-default);
+  border-color: var(--primitive-grey-500);
+  border-radius: var(--primitive-border-radius-lg);
+}
+
+[data-product='edifice2d']
+  .dropdown-toggle.default:is(.selected, .focus, :focus, :focus-visible) {
+  border-color: var(--color-buttons-primary-default);
+}
+
+[data-product='edifice2d'] .dropdown-toggle.default:focus-visible {
+  box-shadow: 0 0 0 var(--primitive-numbers-2) var(--color-buttons-primary-pale);
+}
+
+/* The ghost trigger of the editor toolbar ("Plus"). */
+[data-product='edifice2d'] .dropdown-toggle.ghost.selected {
+  background-color: var(--color-primary-pale);
+}
+
+[data-product='edifice2d'] .dropdown-toggle.ghost:focus-visible {
+  outline-color: var(--color-buttons-primary-default);
+}

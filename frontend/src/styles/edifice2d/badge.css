@@ -1,0 +1,7 @@
+/* Chips get the bg-gray-200 utility (legacy #fafafa) and the badge border: the edifice2d chip is
+   grey-200 without border. */
+[data-product='edifice2d'] .badge.bg-gray-200 {
+  --edifice-gray-200: var(--primitive-grey-200);
+
+  border-color: transparent;
+}

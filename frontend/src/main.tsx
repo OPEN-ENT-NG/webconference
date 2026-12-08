@@ -10,6 +10,7 @@ import { router } from './routes';
 
 import '@edifice.io/bootstrap/dist/index.css';
 import './styles/utilities.css';
+import './styles/edifice2d/index.css';
 
 const rootElement = document.getElementById('root');
 const root = createRoot(rootElement!);
