@@ -1,4 +1,8 @@
-import { IconClock, IconRecord, IconShare } from '@edifice.io/react/icons';
+import {
+  IconClock,
+  IconPhoneOutgoing,
+  IconShare,
+} from '@edifice.io/react/icons';
 import { ComponentType, SVGProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Room } from '~/models/room';
@@ -20,8 +24,8 @@ export const useRoomIndicators = (room: Room): RoomIndicator[] => {
   if (hasActiveSession(room)) {
     indicators.push({
       label: t('webconference.session.active'),
-      Icon: IconRecord,
-      className: 'text-success',
+      Icon: IconPhoneOutgoing,
+      className: 'text-support-success-700',
       isDecorative: true,
     });
   } else if (room.allow_waiting_room) {

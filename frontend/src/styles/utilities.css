@@ -7,6 +7,10 @@
   box-shadow: var(--primitive-box-shadow);
 }
 
+.text-support-success-700 {
+  color: var(--color-support-success-700);
+}
+
 /* Keeps noPadding below 768px: the mobile rule of PageLayout on .pagelayout-content comes later
    than its no-padding modifier, with the same specificity, and puts the 16px back. */
 .pagelayout-content.pagelayout-content--no-padding {

@@ -1,3 +1,4 @@
+import { IconPhoneOutgoing } from '@edifice.io/react/icons';
 import { renderHook } from '@testing-library/react';
 import { mockRooms } from '~/mocks/rooms';
 import { Room } from '~/models/room';
@@ -25,6 +26,18 @@ describe('useRoomIndicators', () => {
       { label: "Salle d'attente activée", isDecorative: false },
       { label: 'Salle partagée', isDecorative: false },
     ]);
+  });
+
+  test('marks the running session with the outgoing call icon, in the success color', () => {
+    const { result } = renderHook(() =>
+      useRoomIndicators({ ...mockRooms[0], active_session: 'session-1' }),
+    );
+
+    expect(result.current[0]).toMatchObject({
+      label: 'Séance en cours',
+      Icon: IconPhoneOutgoing,
+      className: 'text-support-success-700',
+    });
   });
 
   test('shows the running session instead of the waiting room', () => {
