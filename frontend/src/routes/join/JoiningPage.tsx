@@ -1,4 +1,4 @@
-import { Alert, Button, LoadingScreen } from '@edifice.io/react';
+import { Alert, ButtonBeta, LoadingScreen } from '@edifice.io/react';
 import { IconRefresh } from '@edifice.io/react/icons';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,13 +24,13 @@ export const JoiningPage = () => {
       <Alert type="danger" className="col-12 col-lg-6 text-start">
         {t('webconference.joining.error')}
       </Alert>
-      <Button
+      <ButtonBeta
         data-testid="joining-page-retry"
         leftIcon={<IconRefresh />}
         onClick={() => join(roomId)}
       >
         {t('webconference.joining.retry')}
-      </Button>
+      </ButtonBeta>
     </div>
   );
 };

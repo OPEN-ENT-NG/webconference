@@ -1,5 +1,5 @@
 import {
-  Button,
+  ButtonBeta,
   FormControl,
   FormText,
   Input,
@@ -110,15 +110,15 @@ export const RoomFormModal = ({ room, onClose }: RoomFormModalProps) => {
         </form>
       </ModalBeta.Body>
       <ModalBeta.Footer>
-        <Button
+        <ButtonBeta
           data-testid="room-form-modal-cancel"
           variant="ghost"
           color="tertiary"
           onClick={handleClose}
         >
           {t('webconference.cancel')}
-        </Button>
-        <Button
+        </ButtonBeta>
+        <ButtonBeta
           type="submit"
           form={FORM_ID}
           data-testid="room-form-modal-submit"
@@ -126,7 +126,7 @@ export const RoomFormModal = ({ room, onClose }: RoomFormModalProps) => {
           disabled={isSubmitting}
         >
           {room ? t('webconference.update') : t('webconference.room.submit')}
-        </Button>
+        </ButtonBeta>
       </ModalBeta.Footer>
     </ModalBeta>
   );

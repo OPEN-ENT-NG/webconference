@@ -1,8 +1,8 @@
 import {
   Badge,
+  ButtonBeta,
   FormControl,
   FormText,
-  IconButton,
   LoadingScreen,
   UserSearch,
   UserSearchRef,
@@ -138,13 +138,13 @@ export const InvitationRecipients = ({
                       name: displayName,
                     })
                   : displayName}
-                <IconButton
+                <ButtonBeta
                   data-testid="invitation-recipients-remove"
                   type="button"
                   variant="ghost"
                   color="tertiary"
                   size="sm"
-                  icon={<IconClose />}
+                  leftIcon={<IconClose />}
                   aria-label={fillIndexedPlaceholders(
                     t('webconference.invitation.recipient.remove'),
                     [displayName],

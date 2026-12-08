@@ -1,6 +1,6 @@
 import {
   Alert,
-  Button,
+  ButtonBeta,
   FormControl,
   FormText,
   Input,
@@ -157,15 +157,15 @@ export const InviteRoomModal = ({ room, onClose }: InviteRoomModalProps) => {
         </div>
       </ModalBeta.Body>
       <ModalBeta.Footer>
-        <Button
+        <ButtonBeta
           data-testid="invite-room-modal-cancel"
           variant="ghost"
           color="tertiary"
           onClick={handleClose}
         >
           {t('webconference.cancel')}
-        </Button>
-        <Button
+        </ButtonBeta>
+        <ButtonBeta
           data-testid="invite-room-modal-send"
           leftIcon={<IconSend />}
           isLoading={isSending}
@@ -173,7 +173,7 @@ export const InviteRoomModal = ({ room, onClose }: InviteRoomModalProps) => {
           onClick={handleSend}
         >
           {t('webconference.send')}
-        </Button>
+        </ButtonBeta>
       </ModalBeta.Footer>
     </ModalBeta>
   );

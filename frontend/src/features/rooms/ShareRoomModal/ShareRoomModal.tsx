@@ -1,4 +1,4 @@
-import { Alert, Button, LoadingScreen, ModalBeta } from '@edifice.io/react';
+import { Alert, ButtonBeta, LoadingScreen, ModalBeta } from '@edifice.io/react';
 import type { ShareResourcesRef } from '@edifice.io/react/modals';
 import { useQueryClient } from '@tanstack/react-query';
 import { Suspense, lazy, useRef, useState } from 'react';
@@ -80,7 +80,7 @@ export const ShareRoomModal = ({ room, onClose }: ShareRoomModalProps) => {
         </Suspense>
       </ModalBeta.Body>
       <ModalBeta.Footer>
-        <Button
+        <ButtonBeta
           data-testid="share-room-modal-cancel"
           variant="ghost"
           color="tertiary"
@@ -88,15 +88,15 @@ export const ShareRoomModal = ({ room, onClose }: ShareRoomModalProps) => {
           disabled={isSaving}
         >
           {t('explorer.cancel')}
-        </Button>
-        <Button
+        </ButtonBeta>
+        <ButtonBeta
           data-testid="share-room-modal-submit"
           isLoading={isSaving}
           disabled={isSaving}
           onClick={() => shareResourcesRef.current?.handleShare()}
         >
           {t('share')}
-        </Button>
+        </ButtonBeta>
       </ModalBeta.Footer>
     </ModalBeta>
   );

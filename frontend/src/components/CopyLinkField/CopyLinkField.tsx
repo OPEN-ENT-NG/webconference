@@ -1,4 +1,10 @@
-import { Alert, Button, FormControl, Input, Label } from '@edifice.io/react';
+import {
+  Alert,
+  ButtonBeta,
+  FormControl,
+  Input,
+  Label,
+} from '@edifice.io/react';
 import { IconCopy } from '@edifice.io/react/icons';
 import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -58,7 +64,7 @@ export const CopyLinkField = ({
           onFocus={(event) => event.target.select()}
         />
         {/* Every link has its copy button: the name tells them apart, starting with the visible text. */}
-        <Button
+        <ButtonBeta
           data-testid="copy-link-field-copy"
           type="button"
           variant="ghost"
@@ -69,7 +75,7 @@ export const CopyLinkField = ({
           onClick={handleCopy}
         >
           {t('copy.link')}
-        </Button>
+        </ButtonBeta>
       </div>
     </FormControl>
   );

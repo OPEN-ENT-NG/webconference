@@ -1,4 +1,4 @@
-import { Button } from '@edifice.io/react';
+import { ButtonBeta } from '@edifice.io/react';
 import {
   IconPlay,
   IconRecordStop,
@@ -36,7 +36,7 @@ export const RoomSessionActions = ({ room }: { room: Room }) => {
       data-testid="room-session-actions"
       className="d-flex flex-column flex-md-row flex-md-wrap gap-12"
     >
-      <Button
+      <ButtonBeta
         ref={sessionButtonRef}
         data-testid="room-session-actions-start"
         leftIcon={<IconRecordVideo />}
@@ -47,9 +47,9 @@ export const RoomSessionActions = ({ room }: { room: Room }) => {
         {isActive
           ? t('webconference.session.join')
           : t('webconference.session.start')}
-      </Button>
+      </ButtonBeta>
       {isActive && room.allow_streaming && (
-        <Button
+        <ButtonBeta
           data-testid="room-session-actions-streaming"
           variant="outline"
           leftIcon={streaming.isStreaming ? <IconRecordStop /> : <IconPlay />}
@@ -60,20 +60,20 @@ export const RoomSessionActions = ({ room }: { room: Room }) => {
           {streaming.isStreaming
             ? t('webconference.room.streaming.stop')
             : t('webconference.room.streaming.start')}
-        </Button>
+        </ButtonBeta>
       )}
       {isActive && (
-        <Button
+        <ButtonBeta
           ref={endButtonRef}
           data-testid="room-session-actions-end"
-          color="danger"
+          color="destructive"
           leftIcon={<IconRecordStop />}
           isLoading={isChecking}
           disabled={isChecking}
           onClick={() => requestEnd(room)}
         >
           {t('webconference.session.end')}
-        </Button>
+        </ButtonBeta>
       )}
       <EndSessionModal
         isOpen={isConfirmOpen}

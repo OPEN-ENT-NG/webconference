@@ -1,4 +1,4 @@
-import { Button, ModalBeta } from '@edifice.io/react';
+import { ButtonBeta, ModalBeta } from '@edifice.io/react';
 import { ReactNode, RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useModalSize } from '~/hooks/useModalSize';
@@ -53,17 +53,17 @@ export const ConfirmationModal = ({
         </p>
       </ModalBeta.Body>
       <ModalBeta.Footer>
-        <Button
+        <ButtonBeta
           data-testid="confirmation-modal-cancel"
           variant="ghost"
           color="tertiary"
           onClick={onCancel}
         >
           {t('webconference.cancel')}
-        </Button>
-        <Button
+        </ButtonBeta>
+        <ButtonBeta
           data-testid="confirmation-modal-confirm"
-          color={isDestructive ? 'danger' : 'primary'}
+          color={isDestructive ? 'destructive' : 'default'}
           leftIcon={confirmIcon}
           isLoading={isConfirming}
           disabled={isConfirming}
@@ -71,7 +71,7 @@ export const ConfirmationModal = ({
           onClick={isOpen ? onConfirm : undefined}
         >
           {confirmLabel}
-        </Button>
+        </ButtonBeta>
       </ModalBeta.Footer>
     </ModalBeta>
   );

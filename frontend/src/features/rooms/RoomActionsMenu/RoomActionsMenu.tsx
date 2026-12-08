@@ -1,8 +1,8 @@
 import {
-  ButtonProps,
+  ButtonBeta,
+  ButtonBetaProps,
   Dropdown,
   DropdownApi,
-  IconButton,
 } from '@edifice.io/react';
 import {
   IconDelete,
@@ -58,16 +58,16 @@ export const RoomActionsMenu = ({ room }: { room: Room }) => {
 
   return (
     <Dropdown ref={dropdownRef} placement="bottom-end">
-      {(triggerProps: ButtonProps) => (
+      {(triggerProps: ButtonBetaProps) => (
         <>
-          <IconButton
+          <ButtonBeta
             {...triggerProps}
             data-testid="room-actions-menu-trigger"
             type="button"
             aria-label={t('webconference.room.actions')}
             color="tertiary"
             variant="ghost"
-            icon={<IconOptions />}
+            leftIcon={<IconOptions />}
           />
           <Dropdown.Menu
             data-testid="room-actions-menu-items"
