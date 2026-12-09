@@ -121,6 +121,16 @@ public class RoomControllerSettingsTest extends RoomControllerTestBase {
     }
 
     @Test
+    public void guestLinkCannotBeRegeneratedWithoutTheGuestLinkRight(TestContext ctx) {
+        call(controller::regenerateGuestLink).method(HttpMethod.POST).uri("/webconference/rooms/room-1/guest-link")
+                .param("id", "room-1").session(ownerSessionWithoutGuestLinkRight()).send()
+                .onComplete(ctx.asyncAssertSuccess(reply -> {
+                    ctx.assertEquals(403, reply.status());
+                    verify(guestLinkService, never()).regenerate(anyString());
+                }));
+    }
+
+    @Test
     public void roomWithoutGuestLinkHasNoLinkToRegenerate(TestContext ctx) {
         when(guestLinkService.regenerate("room-1")).thenReturn(Future.succeededFuture(null));
 
@@ -159,6 +169,18 @@ public class RoomControllerSettingsTest extends RoomControllerTestBase {
             ctx.assertEquals(200, reply.status());
             verify(roomService).create(anyString(), any(), any(), eq(false), any());
         }));
+    }
+
+    @Test
+    public void roomIsNotMadePublicWithoutTheGuestLinkRight(TestContext ctx) {
+        roomIsCreatedAs(new JsonObject().put("id", "room-1").put("name", "Maths"));
+
+        call(controller::create).method(HttpMethod.POST).uri("/webconference/rooms/true").param("isPublic", "true")
+                .json(new JsonObject().put("name", "Maths")).session(ownerSessionWithoutGuestLinkRight()).send()
+                .onComplete(ctx.asyncAssertSuccess(reply -> {
+                    ctx.assertEquals(200, reply.status());
+                    verify(roomService).create(anyString(), any(), any(), eq(false), any());
+                }));
     }
 
     @Test
@@ -268,6 +290,21 @@ public class RoomControllerSettingsTest extends RoomControllerTestBase {
             ctx.assertFalse(reply.json().containsKey("guest_link"));
             verify(guestLinkService, never()).setEnabled(anyString(), anyBoolean());
         }));
+    }
+
+    // A manager without the right still edits the room: its guest link stays as it is, and still shows.
+    @Test
+    public void guestLinkIsLeftAsItIsWithoutTheGuestLinkRight(TestContext ctx) {
+        settingsAreSavedAs(savedRoom().put("guest_link_enabled", true).put("guest_token", "token-1").putNull("guest_session"));
+
+        call(controller::update).method(HttpMethod.PUT).uri("/webconference/rooms/room-1/false")
+                .param("id", "room-1").param("isPublic", "false").json(new JsonObject().put("name", "Maths"))
+                .session(ownerSessionWithoutGuestLinkRight()).send()
+                .onComplete(ctx.asyncAssertSuccess(reply -> {
+                    ctx.assertEquals(200, reply.status());
+                    ctx.assertEquals("https://" + HOST + "/webconference/pub/token-1", reply.json().getString("guest_link"));
+                    verify(guestLinkService, never()).setEnabled(anyString(), anyBoolean());
+                }));
     }
 
     @Test

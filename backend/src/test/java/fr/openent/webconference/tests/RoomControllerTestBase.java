@@ -100,6 +100,12 @@ public abstract class RoomControllerTestBase {
     }
 
     protected static JsonObject ownerSession() {
+        return Stubs.session(OWNER, new JsonArray().add("structure-1"), new JsonArray().add("group-1"),
+                WebConference.CREATE_WORKFLOW, WebConference.GUEST_LINK_WORKFLOW);
+    }
+
+    /** The room owner, allowed to create rooms but not to give out guest links. */
+    protected static JsonObject ownerSessionWithoutGuestLinkRight() {
         return Stubs.session(OWNER, new JsonArray().add("structure-1"), new JsonArray().add("group-1"), WebConference.CREATE_WORKFLOW);
     }
 

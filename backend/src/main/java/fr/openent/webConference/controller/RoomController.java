@@ -6,6 +6,7 @@ import fr.openent.webConference.core.constants.Field;
 import fr.openent.webConference.event.Event;
 import fr.openent.webConference.helper.RoomSettingsValidator;
 import fr.openent.webConference.helper.Uuids;
+import fr.openent.webConference.helper.Workflow;
 import fr.openent.webConference.security.RoomFilter;
 import fr.openent.webConference.service.GuestLinkService;
 import fr.openent.webConference.service.RoomService;
@@ -73,6 +74,11 @@ public class RoomController extends ControllerHelper {
 
     @SecuredAction(value = WebConference.MANAGER_SHARING_RIGHT, type = ActionType.RESOURCE)
     public void initManagerSharingRight(final HttpServerRequest request) {
+    }
+
+    // Declares the workflow right only: creating, enabling and regenerating a guest link check it themselves.
+    @SecuredAction(WebConference.GUEST_LINK_WORKFLOW)
+    public void initGuestLinkRight(final HttpServerRequest request) {
     }
 
     @Get("/rooms")
@@ -256,11 +262,21 @@ public class RoomController extends ControllerHelper {
     @ApiDoc("Replace the guest link of a room: the previous link stops working at once")
     public void regenerateGuestLink(HttpServerRequest request) {
         String id = request.getParam("id");
-        if (!WebConference.isGuestLinkAllowed()) {
-            forbidden(request);
-            return;
-        }
+        UserUtils.getUserInfos(eb, request, user -> {
+            if (user == null || !canManageGuestLink(user)) {
+                forbidden(request);
+                return;
+            }
+            replaceGuestLink(request, id);
+        });
+    }
 
+    // The platform has to allow public links, and the user to hold the workflow right to give them out.
+    private static boolean canManageGuestLink(UserInfos user) {
+        return WebConference.isGuestLinkAllowed() && Workflow.hasRight(user, WebConference.GUEST_LINK_WORKFLOW);
+    }
+
+    private void replaceGuestLink(HttpServerRequest request, String id) {
         guestLinkService.regenerate(id).onComplete(ar -> {
             if (ar.failed()) {
                 log.error("[WebConference@regenerateGuestLink] Failed to regenerate guest link of room " + id, ar.cause());
@@ -279,7 +295,7 @@ public class RoomController extends ControllerHelper {
     @SecuredAction(WebConference.CREATE_WORKFLOW)
     @ApiDoc("Create a room")
     public void create(HttpServerRequest request) {
-        boolean guestLinkEnabled = WebConference.isGuestLinkAllowed() && Boolean.parseBoolean(request.getParam("isPublic"));
+        boolean isPublic = Boolean.parseBoolean(request.getParam("isPublic"));
         String referer = request.headers().contains("referer") ? request.getHeader("referer") : request.scheme() + "://" + getHost(request) + "/webconference";
         final Handler<Either<String, JsonObject>> handler = eventHelper.onCreateResource(request, RESOURCE_NAME, defaultResponseHandler(request));
         RequestUtils.bodyToJson(request, pathPrefix + "room", room -> {
@@ -295,6 +311,7 @@ public class RoomController extends ControllerHelper {
                     handler.handle(new Either.Left<>(invalidSetting));
                     return;
                 }
+                boolean guestLinkEnabled = isPublic && canManageGuestLink(user);
                 roomService.create(referer, room, user, guestLinkEnabled, created -> handler.handle(created.isRight()
                         ? new Either.Right<String, JsonObject>(exposeGuestLink(request, created.right().getValue()))
                         : created));
@@ -321,20 +338,21 @@ public class RoomController extends ControllerHelper {
                 handler.handle(new Either.Left<>(invalidSetting));
                 return;
             }
-            saveSettings(request, id, room, guestLinkEnabled, handler);
+            saveSettings(request, id, room, guestLinkEnabled, canManageGuestLink(user), handler);
         })));
     }
 
     private void saveSettings(HttpServerRequest request, String id, JsonObject room, boolean guestLinkEnabled,
-                              Handler<Either<String, JsonObject>> handler) {
+                              boolean canManageGuestLink, Handler<Either<String, JsonObject>> handler) {
         roomService.updateSettings(id, room, updated -> {
             if (updated.isLeft()) {
                 handler.handle(updated);
                 return;
             }
             JsonObject saved = updated.right().getValue();
-            // Without the platform flag the link is left as it is, ready for when the flag comes back.
-            if (!WebConference.isGuestLinkAllowed()) {
+            // Without the platform flag or the guest link right, the link is left as it is: the flag may come back,
+            // and a manager without the right still edits the rest of the room.
+            if (!canManageGuestLink) {
                 handler.handle(new Either.Right<>(exposeGuestLink(request, saved)));
                 return;
             }

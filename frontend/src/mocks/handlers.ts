@@ -75,6 +75,11 @@ export const mockUserInfo = {
       type: 'SECURED_ACTION_WORKFLOW',
     },
     {
+      name: workflows.guestLink,
+      displayName: 'webconference.guest-link',
+      type: 'SECURED_ACTION_WORKFLOW',
+    },
+    {
       name: workflows.conversation,
       displayName: 'conversation.view',
       type: 'SECURED_ACTION_WORKFLOW',

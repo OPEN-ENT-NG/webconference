@@ -46,7 +46,7 @@ export const RoomFormOptions = ({
   allowStreaming,
 }: RoomFormOptionsProps) => {
   const { t } = useTranslation('webconference');
-  const { canStream } = useWorkflowRights();
+  const { canStream, canCreateGuestLink } = useWorkflowRights();
   const { data: allowPublicLink } = useGetAllowsPublic();
   const [isKeyVisible, setIsKeyVisible] = useState(false);
 
@@ -137,6 +137,7 @@ export const RoomFormOptions = ({
         t('webconference.room.generate.waiting.room'),
       )}
       {allowPublicLink &&
+        canCreateGuestLink &&
         renderCheckbox(
           'guest_link_enabled',
           t('webconference.room.guest.link.enable'),

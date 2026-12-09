@@ -46,3 +46,12 @@ add_header Referrer-Policy "origin-when-cross-origin";
 </pre>
 
 Par défault, cette valeur est initialisée à "strict-origin"
+
+## Lien invité (lien public)
+
+Le lien invité permet de rejoindre une séance sans compte ENT. Deux conditions sont nécessaires pour en créer un :
+
+* la plateforme l'autorise : `allow-public-link` vaut `true` ;
+* l'utilisateur a le droit applicatif `webconference.guest-link`, à attribuer aux rôles voulus depuis la console d'administration.
+
+Sans ce droit, un gestionnaire de salle ne peut ni activer ni régénérer le lien invité ; un lien déjà actif reste en place et visible.

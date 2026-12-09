@@ -10,6 +10,7 @@ export const useWorkflowRights = () => {
   return {
     canCreate: hasWorkflow(workflows.create),
     canStream: hasWorkflow(workflows.streaming),
+    canCreateGuestLink: hasWorkflow(workflows.guestLink),
     canWriteMessage: hasWorkflow(workflows.conversation),
   };
 };

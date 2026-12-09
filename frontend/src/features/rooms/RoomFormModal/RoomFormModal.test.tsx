@@ -3,6 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { ReactNode } from 'react';
+import { workflows } from '~/config/workflows';
 import { mockUserInfo } from '~/mocks/handlers';
 import { renderWithRooms } from '~/mocks/render';
 import { mockRoomRecord, mockRooms } from '~/mocks/rooms';
@@ -35,6 +36,10 @@ const mockUserInfoResponse = (overrides: object) =>
       HttpResponse.json({ ...mockUserInfo, ...overrides }),
     ),
   );
+
+const withoutGuestLinkRight = mockUserInfo.authorizedActions.filter(
+  ({ name }) => name !== workflows.guestLink,
+);
 
 // The application opens the form once the session is loaded.
 const WhenSessionLoaded = ({ children }: { children: ReactNode }) =>
@@ -159,6 +164,33 @@ describe('RoomFormModal', () => {
         within(dialog).queryByRole('checkbox', { name: /lien invité/ }),
       ).not.toBeInTheDocument(),
     );
+  });
+
+  test('hides the guest link option without the guest link right', async () => {
+    mockUserInfoResponse({ authorizedActions: withoutGuestLinkRight });
+    const { dialog } = await renderForm();
+
+    await vi.waitFor(() =>
+      expect(
+        within(dialog).getByRole('checkbox', {
+          name: "Activer la salle d'attente",
+        }),
+      ).toBeInTheDocument(),
+    );
+    expect(
+      within(dialog).queryByRole('checkbox', { name: /lien invité/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  test('keeps the guest link of a room edited without the guest link right', async () => {
+    mockUserInfoResponse({ authorizedActions: withoutGuestLinkRight });
+    const requests = recordRoomRequests();
+    const { user, onClose, submitButton } = await renderForm(mockRooms[0]);
+
+    await user.click(submitButton);
+
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(requests[0].path).toBe(`${baseURL}/rooms/room-1/true`);
   });
 
   test('requires the streaming link and key when streaming is enabled', async () => {
