@@ -11,7 +11,7 @@ import { hasActiveSession } from '~/utils/room';
 export type RoomIndicator = {
   label: string;
   Icon: ComponentType<SVGProps<SVGSVGElement>>;
-  className: string;
+  tone: 'success' | 'neutral';
   // The card subtitle already reads the running session out.
   isDecorative: boolean;
 };
@@ -25,14 +25,14 @@ export const useRoomIndicators = (room: Room): RoomIndicator[] => {
     indicators.push({
       label: t('webconference.session.active'),
       Icon: IconPhoneOutgoing,
-      className: 'text-support-success-700',
+      tone: 'success',
       isDecorative: true,
     });
   } else if (room.allow_waiting_room) {
     indicators.push({
       label: t('webconference.room.waiting.room.enabled'),
       Icon: IconClock,
-      className: 'text-gray-800',
+      tone: 'neutral',
       isDecorative: false,
     });
   }
@@ -40,7 +40,7 @@ export const useRoomIndicators = (room: Room): RoomIndicator[] => {
     indicators.push({
       label: t('webconference.room.shared'),
       Icon: IconShare,
-      className: 'text-gray-800',
+      tone: 'neutral',
       isDecorative: false,
     });
   }

@@ -1,6 +1,7 @@
-import { PageLayout, useBackground, useOverlay } from '@edifice.io/react';
+import { Flex, PageLayout, useBackground, useOverlay } from '@edifice.io/react';
 import { NotificationListContainer } from '@edifice.io/react/homepage';
 import { ComponentPropsWithoutRef, ReactNode } from 'react';
+import styles from './AppPageLayout.module.css';
 
 type AppPageLayoutProps = ComponentPropsWithoutRef<'div'> & {
   appHeader?: ReactNode;
@@ -34,16 +35,16 @@ export const AppPageLayout = ({
       />
       <PageLayout.Content
         data-testid="app-page-layout-content"
-        className="d-flex flex-column"
+        className={styles.content}
       >
         {/* As in the page template of the mockups: the app header and the page sit on a
             white sheet laid over the background, 48px from the edges of large screens and
             across the whole width of smaller ones. A flex column, it lets the page stretch
             down to the bottom of the window. */}
-        <div className="flex-grow-1 d-flex flex-column bg-white shadow-primitive px-16 mx-lg-48">
+        <Flex direction="column" fill className={styles.sheet}>
           {appHeader}
           {children}
-        </div>
+        </Flex>
       </PageLayout.Content>
       {/* The notification list has its own close button. */}
       <PageLayout.Overlay

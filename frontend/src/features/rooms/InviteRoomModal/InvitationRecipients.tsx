@@ -1,6 +1,7 @@
 import {
   Badge,
   ButtonBeta,
+  Flex,
   FormControl,
   FormText,
   LoadingScreen,
@@ -24,6 +25,7 @@ import {
   bookmarkToVisible,
   subjectToVisible,
 } from './invitation';
+import styles from './InviteRoomModal.module.css';
 
 type InvitationRecipientsProps = {
   roomId: string;
@@ -92,17 +94,18 @@ export const InvitationRecipients = ({
   };
 
   return (
-    <div
+    <Flex
       ref={containerRef}
       data-testid="invitation-recipients"
-      className="d-flex flex-column gap-12"
+      direction="column"
+      gap="12"
     >
       <FormControl
         id="invitation-recipients"
         status={error ? 'invalid' : undefined}
-        className="d-flex flex-column gap-8"
+        className={styles.field}
       >
-        <p id={LABEL_ID} className="small mb-0">
+        <p id={LABEL_ID} className={styles.label}>
           {t('webconference.invitation.cc.label')}
         </p>
         {/* UserSearch only reads its bookmarks when mounted. */}
@@ -125,10 +128,13 @@ export const InvitationRecipients = ({
         )}
       </FormControl>
       {recipients.length > 0 && (
-        <ul
+        <Flex
+          as="ul"
           data-testid="invitation-recipients-list"
           aria-labelledby={LABEL_ID}
-          className="list-unstyled d-flex flex-wrap gap-8 p-8 mb-0 bg-yellow-200 rounded-4"
+          wrap="wrap"
+          gap="8"
+          className={styles.recipients}
         >
           {recipients.map(({ id, displayName, isBookmark }) => (
             <li key={id} data-testid="invitation-recipients-item">
@@ -156,8 +162,8 @@ export const InvitationRecipients = ({
               </Badge>
             </li>
           ))}
-        </ul>
+        </Flex>
       )}
-    </div>
+    </Flex>
   );
 };

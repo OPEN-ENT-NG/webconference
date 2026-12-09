@@ -1,8 +1,9 @@
-import { Heading, useBreakpoint } from '@edifice.io/react';
+import { Flex, Heading } from '@edifice.io/react';
 import { useTranslation } from 'react-i18next';
 import { RoomCard } from '~/features/rooms/RoomCard/RoomCard';
 import { useUserStructures } from '~/hooks/useUserStructures';
 import { Room } from '~/models/room';
+import styles from './RoomList.module.css';
 
 type RoomListProps = {
   rooms: Room[];
@@ -18,34 +19,33 @@ export const RoomList = ({
   onSelect,
 }: RoomListProps) => {
   const { t } = useTranslation('webconference');
-  const { lg } = useBreakpoint();
   const { hasSeveralStructures, getStructureName } = useUserStructures();
 
   return (
-    <div data-testid="room-list" className="d-flex flex-column gap-12">
-      {/* Focusable so the focus can land here once the room it was on is deleted.
-          The mockups set it in the body font, which `body` brings back on the heading. */}
+    <Flex data-testid="room-list" direction="column" gap="12">
+      {/* Focusable so the focus can land here once the room it was on is deleted. */}
       <Heading
         id={ROOM_LIST_TITLE_ID}
         data-testid="room-list-title"
         level="h2"
         headingStyle="h6"
-        className="body small fs-6 fw-bold"
+        className={styles.title}
         tabIndex={-1}
       >
         {t('webconference.rooms.mine', { count: rooms.length })}
       </Heading>
-      {/* Above the details on small screens, the cards scroll sideways to keep the details in sight. */}
-      <ul
+      <Flex
+        as="ul"
         data-testid="room-list-items"
         aria-labelledby={ROOM_LIST_TITLE_ID}
-        className={`list-unstyled d-flex gap-12 m-0 ${lg ? 'flex-column' : 'overflow-x-auto'}`}
+        gap="12"
+        className={styles.items}
       >
         {rooms.map((room) => (
           <li
             key={room.id}
             data-testid="room-list-item"
-            className={lg ? undefined : 'flex-shrink-0 mw-100'}
+            className={styles.item}
           >
             <RoomCard
               room={room}
@@ -59,7 +59,7 @@ export const RoomList = ({
             />
           </li>
         ))}
-      </ul>
-    </div>
+      </Flex>
+    </Flex>
   );
 };

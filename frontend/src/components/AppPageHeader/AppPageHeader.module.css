@@ -1,0 +1,18 @@
+/* Its layout with the spacing of the mockups: 8px high on small screens, 12px between the app name
+   and the actions sent to a second row. */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--primitive-spacer-12);
+  margin-inline: calc(-1 * var(--primitive-spacer-16));
+  padding: var(--primitive-spacer-8) var(--primitive-spacer-16);
+  background-color: var(--primitive-white);
+  border-bottom: 1px solid var(--primitive-grey-300);
+}
+
+@media (min-width: 768px) {
+  .header {
+    padding-block: var(--primitive-spacer-16);
+  }
+}

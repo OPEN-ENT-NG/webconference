@@ -1,7 +1,9 @@
-import { Alert, LoadingScreen, Table, VisuallyHidden } from '@edifice.io/react';
+import { LoadingScreen, Table, VisuallyHidden } from '@edifice.io/react';
 import { useTranslation } from 'react-i18next';
+import { StatusScreen } from '~/components/StatusScreen/StatusScreen';
 import { useWorkflowRights } from '~/hooks/useWorkflowRights';
 import { useGetStructureOpenedRooms } from '~/services/queries/rooms.queries';
+import styles from './StructureOpenedRooms.module.css';
 import { WriteMessageLink } from './WriteMessageLink';
 
 export const StructureOpenedRooms = ({ roomId }: { roomId: string }) => {
@@ -17,32 +19,31 @@ export const StructureOpenedRooms = ({ roomId }: { roomId: string }) => {
 
   if (isError) {
     return (
-      <Alert type="danger" className="col-12 col-lg-6 text-start">
+      <StatusScreen.Alert type="danger">
         {t('webconference.opened.rooms.error')}
-      </Alert>
+      </StatusScreen.Alert>
     );
   }
 
   if (openedRooms.length === 0) return null;
 
   return (
-    // One line per row, as in the mockup: on a narrow screen the table scrolls sideways instead.
     <section
       data-testid="structure-opened-rooms"
       aria-label={t('webconference.opened.rooms')}
-      className="col-12 col-lg-6 text-start text-nowrap"
+      className={styles.rooms}
     >
       <Table>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th scope="col" className="small">
+            <Table.Th scope="col" className={styles.heading}>
               {t('webconference.opened.rooms.organizer')}
             </Table.Th>
-            <Table.Th scope="col" className="small">
+            <Table.Th scope="col" className={styles.heading}>
               {t('webconference.opened.rooms.room')}
             </Table.Th>
             {canWriteMessage && (
-              <Table.Th scope="col" className="small">
+              <Table.Th scope="col" className={styles.heading}>
                 <VisuallyHidden>
                   {t('webconference.write-message')}
                 </VisuallyHidden>

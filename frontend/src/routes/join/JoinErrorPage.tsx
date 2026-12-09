@@ -1,9 +1,11 @@
-import { Heading } from '@edifice.io/react';
+import { Flex, Heading } from '@edifice.io/react';
 import { IconInfoCircle } from '@edifice.io/react/icons';
 import { useTranslation } from 'react-i18next';
 import { LoaderFunctionArgs, useLoaderData, useParams } from 'react-router-dom';
+import { StatusScreen } from '~/components/StatusScreen/StatusScreen';
 import { JoinStatusIcon } from '~/features/join/JoinStatusIcon/JoinStatusIcon';
 import { StructureOpenedRooms } from '~/features/join/StructureOpenedRooms/StructureOpenedRooms';
+import styles from './JoinErrorPage.module.css';
 
 // Codes sent by the join route, mapped to the texts of the former server pages.
 const MESSAGE_KEYS = {
@@ -33,11 +35,19 @@ export const JoinErrorPage = () => {
   const messageKey = MESSAGE_KEYS[code];
 
   return (
-    <div
+    <Flex
       data-testid="join-error-page"
-      className="d-flex flex-column align-items-center gap-32 text-center py-32"
+      direction="column"
+      align="center"
+      gap="32"
+      className={styles.page}
     >
-      <div className="d-flex flex-column align-items-center gap-16 w-100">
+      <Flex
+        direction="column"
+        align="center"
+        gap="16"
+        className={styles.summary}
+      >
         <JoinStatusIcon icon={IconInfoCircle} />
         <Heading
           data-testid="join-error-page-title"
@@ -46,16 +56,13 @@ export const JoinErrorPage = () => {
         >
           {t(`${messageKey}.message`)}
         </Heading>
-        <p
-          data-testid="join-error-page-description"
-          className="col-12 col-lg-6 mb-0"
-        >
+        <StatusScreen.Text data-testid="join-error-page-description">
           {t(`${messageKey}.description`)}
-        </p>
-      </div>
+        </StatusScreen.Text>
+      </Flex>
       {code === 'tooManySessionsPerStructure' && (
         <StructureOpenedRooms roomId={roomId} />
       )}
-    </div>
+    </Flex>
   );
 };

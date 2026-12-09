@@ -1,0 +1,57 @@
+.icon {
+  flex-shrink: 0;
+  padding: var(--primitive-spacer-8);
+  background-color: var(--primitive-white);
+  border-radius: var(--primitive-border-radius-lg);
+}
+
+.content {
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.title {
+  margin-bottom: 0;
+}
+
+.select {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  color: inherit;
+  font-weight: normal;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background-color: transparent;
+  border: 0;
+}
+
+/* The room button is stretched over the whole card. */
+.select::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: '';
+}
+
+.subtitle {
+  color: var(--primitive-text-color-subtext);
+  font-size: var(--primitive-font-size-caption);
+  line-height: 2rem;
+}
+
+/* Raised above the stretched room button so the tooltips receive hover. */
+.indicators {
+  position: relative;
+  z-index: 2;
+}
+
+.success {
+  color: var(--color-support-success-700);
+}
+
+.neutral {
+  color: var(--primitive-legacy-grey-800);
+}

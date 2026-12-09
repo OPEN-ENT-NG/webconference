@@ -12,6 +12,7 @@ import {
   useGetShareConfig,
 } from '~/services/queries/rooms.queries';
 import { ROOM_SHARE_ACTIONS, toDefaultShareActions } from './share-actions';
+import styles from './ShareRoomModal.module.css';
 
 const ShareResources = lazy(async () => {
   const { ShareResources } = await import('@edifice.io/react/modals');
@@ -55,7 +56,7 @@ export const ShareRoomModal = ({ room, onClose }: ShareRoomModalProps) => {
         {t('share.title')}
       </ModalBeta.Header>
       <ModalBeta.Body>
-        <Alert type="info" className="mb-16">
+        <Alert type="info" className={styles.notice}>
           {t('explorer.modal.share.alert.community')}
         </Alert>
         <Suspense fallback={<LoadingScreen position={false} />}>
@@ -75,7 +76,7 @@ export const ShareRoomModal = ({ room, onClose }: ShareRoomModalProps) => {
             }}
             onSuccess={handleClose}
             onSubmit={setIsSaving}
-            classNameSearchInput="flex-fill"
+            classNameSearchInput={styles.search}
           />
         </Suspense>
       </ModalBeta.Body>

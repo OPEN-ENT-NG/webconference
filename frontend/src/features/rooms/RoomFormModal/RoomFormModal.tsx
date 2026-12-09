@@ -16,6 +16,7 @@ import {
   RoomFormValues,
   getRoomFormDefaultValues,
 } from './room-form';
+import styles from './RoomFormModal.module.css';
 import { RoomFormOptions } from './RoomFormOptions';
 import { RoomStructureField } from './RoomStructureField';
 import { useRoomFormSubmit } from './useRoomFormSubmit';
@@ -70,7 +71,7 @@ export const RoomFormModal = ({ room, onClose }: RoomFormModalProps) => {
           id={FORM_ID}
           data-testid="room-form-modal-form"
           noValidate
-          className="d-flex flex-column gap-12"
+          className={styles.form}
           onSubmit={handleSubmit(submitRoom)}
         >
           {hasSeveralStructures && (

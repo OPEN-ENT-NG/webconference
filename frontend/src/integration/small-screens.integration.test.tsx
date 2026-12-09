@@ -9,17 +9,13 @@ import {
 import { mockRoomsApi } from './roomsApi';
 
 describe('On a small screen', () => {
-  test('lays the room cards out in a row above the details', async () => {
+  // The row of cards itself is laid out by a media query, which jsdom does not apply.
+  test('puts the room cards above the details', async () => {
     stubSmallScreen();
     mockRoomsApi();
     renderApp();
 
     const list = await findRoomList();
-    expect(list).toHaveClass('overflow-x-auto');
-    expect(list).not.toHaveClass('flex-column');
-    within(list)
-      .getAllByRole('listitem')
-      .forEach((item) => expect(item).toHaveClass('flex-shrink-0'));
     const details = await findRoomDetails('Conseil de classe');
     // The list comes first in the page, so above the stacked details.
     expect(

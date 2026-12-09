@@ -58,13 +58,11 @@ describe('Rooms home', () => {
     });
   });
 
-  test('stacks the room cards in a column beside the details on a large screen', async () => {
+  test('puts the room cards in the side column of the page', async () => {
     mockRoomsApi();
     renderApp();
 
     const list = await findRoomList();
-    expect(list).toHaveClass('flex-column');
-    expect(list).not.toHaveClass('overflow-x-auto');
     expect(
       screen.getByRole('complementary', { name: 'Mes salles (2)' }),
     ).toContainElement(list);

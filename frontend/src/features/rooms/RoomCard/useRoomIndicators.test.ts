@@ -28,7 +28,7 @@ describe('useRoomIndicators', () => {
     ]);
   });
 
-  test('marks the running session with the outgoing call icon, in the success color', () => {
+  test('marks the running session with the outgoing call icon, in the success tone', () => {
     const { result } = renderHook(() =>
       useRoomIndicators({ ...mockRooms[0], active_session: 'session-1' }),
     );
@@ -36,7 +36,7 @@ describe('useRoomIndicators', () => {
     expect(result.current[0]).toMatchObject({
       label: 'Séance en cours',
       Icon: IconPhoneOutgoing,
-      className: 'text-support-success-700',
+      tone: 'success',
     });
   });
 

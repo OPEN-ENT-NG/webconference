@@ -1,0 +1,35 @@
+.label {
+  font-family: var(--font-family-body), sans-serif;
+  font-size: var(--primitive-font-size-default);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--primitive-font-lineheight-xs);
+}
+
+.notice {
+  margin-top: var(--primitive-spacer-8);
+  margin-bottom: var(--primitive-spacer-12);
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--primitive-spacer-2);
+}
+
+/* A long link shrinks instead of pushing the button out of the row. */
+.input {
+  overflow: hidden;
+}
+
+.copy {
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .row {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--primitive-spacer-8);
+  }
+}

@@ -1,6 +1,7 @@
 import illuVideoRecorder from '@images/emptyscreen/illu-videorecorder-neo.svg';
 import { Heading, Image, useBreakpoint } from '@edifice.io/react';
 import { useTranslation } from 'react-i18next';
+import { StatusScreen } from '~/components/StatusScreen/StatusScreen';
 import { ROOMS_EMPTY_TITLE_ID } from '~/config/headings';
 import { CreateRoomButton } from '~/features/rooms/CreateRoomButton/CreateRoomButton';
 import { useWorkflowRights } from '~/hooks/useWorkflowRights';
@@ -16,10 +17,7 @@ export const RoomsEmptyScreen = () => {
   const { canCreate } = useWorkflowRights();
 
   return (
-    <div
-      data-testid="rooms-empty-screen"
-      className="d-flex flex-column flex-grow-1 justify-content-md-center align-items-center gap-24 text-center py-16 py-md-32"
-    >
+    <StatusScreen data-testid="rooms-empty-screen">
       <Image
         src={illuVideoRecorder}
         alt=""
@@ -35,16 +33,13 @@ export const RoomsEmptyScreen = () => {
       >
         {t('webconference.rooms.title.empty')}
       </Heading>
-      <p
-        data-testid="rooms-empty-screen-description"
-        className="col-12 col-lg-6 mb-0"
-      >
+      <StatusScreen.Text data-testid="rooms-empty-screen-description">
         {/* Without the create right, the list only fills with rooms shared with the user. */}
         {canCreate
           ? t('webconference.rooms.empty')
           : t('webconference.rooms.empty.no.rights')}
-      </p>
+      </StatusScreen.Text>
       <CreateRoomButton />
-    </div>
+    </StatusScreen>
   );
 };

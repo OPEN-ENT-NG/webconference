@@ -1,0 +1,26 @@
+.layout {
+  gap: 0;
+}
+
+.list {
+  padding-block: var(--primitive-spacer-16);
+}
+
+.error {
+  margin-block: var(--primitive-spacer-24);
+}
+
+/* Side by side, the columns fill the free height and span the whole sheet, over its padding, as in
+   the mockups. Stacked, the list's row would take the free height and leave a gap above the
+   details. */
+@media (min-width: 1024px) {
+  .layout {
+    flex-grow: 1;
+    margin-inline: calc(-1 * var(--primitive-spacer-16));
+  }
+
+  .list {
+    padding-inline: var(--primitive-spacer-24);
+    border-inline-end: 1px solid var(--primitive-grey-300);
+  }
+}

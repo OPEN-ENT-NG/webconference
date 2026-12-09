@@ -3,6 +3,7 @@ import { ReactNode, RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useModalSize } from '~/hooks/useModalSize';
 import { useReturnFocus } from '~/hooks/useReturnFocus';
+import styles from './ConfirmationModal.module.css';
 
 type ConfirmationModalProps = {
   id: string;
@@ -48,7 +49,7 @@ export const ConfirmationModal = ({
     >
       <ModalBeta.Header onModalClose={onCancel}>{title}</ModalBeta.Header>
       <ModalBeta.Body>
-        <p data-testid="confirmation-modal-message" className="mb-0">
+        <p data-testid="confirmation-modal-message" className={styles.message}>
           {children}
         </p>
       </ModalBeta.Body>

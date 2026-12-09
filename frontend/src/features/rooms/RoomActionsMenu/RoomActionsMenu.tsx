@@ -19,12 +19,13 @@ import {
 } from '~/features/rooms/RoomsProvider/RoomsProvider';
 import { Room } from '~/models/room';
 import { hasActiveSession } from '~/utils/room';
+import styles from './RoomActionsMenu.module.css';
 
 type RoomAction = {
   modal: RoomModal;
   label: string;
   icon: JSX.Element;
-  className?: string;
+  isDestructive?: boolean;
 };
 
 export const RoomActionsMenu = ({ room }: { room: Room }) => {
@@ -48,7 +49,7 @@ export const RoomActionsMenu = ({ room }: { room: Room }) => {
       modal: 'delete',
       label: t('webconference.delete'),
       icon: <IconDelete />,
-      className: 'text-danger',
+      isDestructive: true,
     },
   ];
 
@@ -74,12 +75,12 @@ export const RoomActionsMenu = ({ room }: { room: Room }) => {
             role="menu"
             id={triggerProps['aria-controls']}
           >
-            {actions.map(({ modal, label, icon, className }) => (
+            {actions.map(({ modal, label, icon, isDestructive }) => (
               <Dropdown.Item
                 key={modal}
                 data-testid={`room-actions-menu-${modal}`}
                 icon={icon}
-                className={className}
+                className={isDestructive ? styles.destructive : undefined}
                 onClick={() => openAction(modal)}
               >
                 {label}

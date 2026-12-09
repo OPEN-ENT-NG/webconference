@@ -1,4 +1,4 @@
-import { ButtonBeta } from '@edifice.io/react';
+import { ButtonBeta, Flex } from '@edifice.io/react';
 import {
   IconPlay,
   IconRecordStop,
@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { EndSessionModal } from '~/features/rooms/EndSessionModal/EndSessionModal';
 import { Room } from '~/models/room';
 import { hasActiveSession } from '~/utils/room';
+import styles from './RoomSessionActions.module.css';
 import { useEndSession } from './useEndSession';
 import { useRoomStreaming } from './useRoomStreaming';
 import { useStartSession } from './useStartSession';
@@ -32,9 +33,10 @@ export const RoomSessionActions = ({ room }: { room: Room }) => {
   const endButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <div
+    <Flex
       data-testid="room-session-actions"
-      className="d-flex flex-column flex-md-row flex-md-wrap gap-12"
+      gap="12"
+      className={styles.actions}
     >
       <ButtonBeta
         ref={sessionButtonRef}
@@ -84,6 +86,6 @@ export const RoomSessionActions = ({ room }: { room: Room }) => {
         onConfirm={confirmEnd}
         onCancel={cancelEnd}
       />
-    </div>
+    </Flex>
   );
 };

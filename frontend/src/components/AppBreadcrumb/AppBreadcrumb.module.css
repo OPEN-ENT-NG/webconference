@@ -1,0 +1,21 @@
+/* Full width on small screens, it sends the header actions to a row of their own. */
+.breadcrumb {
+  flex: none;
+  width: 100%;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: flex;
+}
+
+@media (min-width: 768px) {
+  .breadcrumb {
+    width: auto;
+  }
+}

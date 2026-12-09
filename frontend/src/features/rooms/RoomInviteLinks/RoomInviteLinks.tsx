@@ -1,4 +1,4 @@
-import { ButtonBeta } from '@edifice.io/react';
+import { ButtonBeta, Flex } from '@edifice.io/react';
 import { IconRefresh } from '@edifice.io/react/icons';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,7 @@ import { RegenerateGuestLinkModal } from '~/features/rooms/RegenerateGuestLinkMo
 import { Room } from '~/models/room';
 import { useGetAllowsPublic } from '~/services/queries/rooms.queries';
 import { getRoomJoinUrl } from '~/utils/room';
+import styles from './RoomInviteLinks.module.css';
 
 export const RoomInviteLinks = ({ room }: { room: Room }) => {
   const { t } = useTranslation('webconference');
@@ -15,17 +16,14 @@ export const RoomInviteLinks = ({ room }: { room: Room }) => {
   const regenerateButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <div data-testid="room-invite-links" className="d-flex flex-column gap-24">
+    <Flex data-testid="room-invite-links" direction="column" gap="24">
       <CopyLinkField
         id="room-ent-link"
         label={t('webconference.room.link.ent')}
         link={getRoomJoinUrl(room.id)}
       />
       {allowPublicLink && room.guest_link && (
-        <div
-          data-testid="room-invite-links-guest"
-          className="d-flex flex-column gap-2"
-        >
+        <Flex data-testid="room-invite-links-guest" direction="column" gap="2">
           <CopyLinkField
             id="room-guest-link"
             label={t('webconference.guest.link')}
@@ -42,7 +40,7 @@ export const RoomInviteLinks = ({ room }: { room: Room }) => {
             variant="ghost"
             color="tertiary"
             leftIcon={<IconRefresh />}
-            className="align-self-start"
+            className={styles.regenerate}
             onClick={() => setIsRegenerateOpen(true)}
           >
             {t('webconference.guest.link.regenerate')}
@@ -53,8 +51,8 @@ export const RoomInviteLinks = ({ room }: { room: Room }) => {
             returnFocusRef={regenerateButtonRef}
             onClose={() => setIsRegenerateOpen(false)}
           />
-        </div>
+        </Flex>
       )}
-    </div>
+    </Flex>
   );
 };

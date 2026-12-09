@@ -1,8 +1,9 @@
-import { Alert, ButtonBeta, LoadingScreen } from '@edifice.io/react';
+import { ButtonBeta, LoadingScreen } from '@edifice.io/react';
 import { IconRefresh } from '@edifice.io/react/icons';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
+import { StatusScreen } from '~/components/StatusScreen/StatusScreen';
 import { useJoinRoom } from '~/services/queries/rooms.queries';
 
 export const JoiningPage = () => {
@@ -17,13 +18,10 @@ export const JoiningPage = () => {
   if (!isError) return <LoadingScreen position={false} />;
 
   return (
-    <div
-      data-testid="joining-page"
-      className="d-flex flex-column flex-grow-1 justify-content-md-center align-items-center gap-24 text-center py-16 py-md-32"
-    >
-      <Alert type="danger" className="col-12 col-lg-6 text-start">
+    <StatusScreen data-testid="joining-page">
+      <StatusScreen.Alert type="danger">
         {t('webconference.joining.error')}
-      </Alert>
+      </StatusScreen.Alert>
       <ButtonBeta
         data-testid="joining-page-retry"
         leftIcon={<IconRefresh />}
@@ -31,6 +29,6 @@ export const JoiningPage = () => {
       >
         {t('webconference.joining.retry')}
       </ButtonBeta>
-    </div>
+    </StatusScreen>
   );
 };

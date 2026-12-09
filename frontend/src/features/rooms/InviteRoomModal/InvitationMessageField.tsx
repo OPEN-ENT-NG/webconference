@@ -3,6 +3,7 @@ import { Editor, EditorInstance, EditorRef } from '@edifice.io/react/editor';
 import { RefObject, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useInnerFieldAttributes } from '~/hooks/useInnerFieldAttributes';
+import styles from './InviteRoomModal.module.css';
 
 type InvitationMessageFieldProps = {
   defaultBody: string;
@@ -32,9 +33,9 @@ export const InvitationMessageField = ({
     <FormControl
       id="invitation-message"
       status={error ? 'invalid' : undefined}
-      className="d-flex flex-column gap-8"
+      className={styles.field}
     >
-      <p id={LABEL_ID} className="small mb-0">
+      <p id={LABEL_ID} className={styles.label}>
         {t('webconference.invitation.message.label')}
       </p>
       <div ref={containerRef} data-testid="invite-room-modal-message">

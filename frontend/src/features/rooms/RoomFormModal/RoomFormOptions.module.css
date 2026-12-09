@@ -1,0 +1,11 @@
+.legend {
+  margin-bottom: var(--primitive-spacer-12);
+  font-family: var(--font-family-title), sans-serif;
+  font-size: var(--primitive-font-size-s);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--primitive-font-lineheight-s);
+}
+
+.toggle {
+  flex-shrink: 0;
+}

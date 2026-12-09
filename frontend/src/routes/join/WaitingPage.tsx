@@ -1,8 +1,9 @@
-import { Alert, ButtonBeta, Heading } from '@edifice.io/react';
+import { ButtonBeta, Heading } from '@edifice.io/react';
 import { IconClock, IconRefresh } from '@edifice.io/react/icons';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
+import { StatusScreen } from '~/components/StatusScreen/StatusScreen';
 import { JoinStatusIcon } from '~/features/join/JoinStatusIcon/JoinStatusIcon';
 import { roomsService } from '~/services/api/rooms.service';
 import { useGetJoinable } from '~/services/queries/rooms.queries';
@@ -17,25 +18,18 @@ export const WaitingPage = () => {
   }, [joinable, roomId]);
 
   return (
-    <div
-      data-testid="waiting-page"
-      className="d-flex flex-column flex-grow-1 justify-content-md-center align-items-center gap-24 text-center py-16 py-md-32"
-    >
+    <StatusScreen data-testid="waiting-page">
       <JoinStatusIcon icon={IconClock} />
       <Heading data-testid="waiting-page-title" level="h2" headingStyle="h3">
         {t('webconference.waiting.message')}
       </Heading>
-      <p
-        data-testid="waiting-page-status"
-        role="status"
-        className="col-12 col-lg-6 mb-0"
-      >
+      <StatusScreen.Text data-testid="waiting-page-status" role="status">
         {t('webconference.waiting.auto')}
-      </p>
+      </StatusScreen.Text>
       {isError && (
-        <Alert type="danger" className="col-12 col-lg-6 text-start">
+        <StatusScreen.Alert type="danger">
           {t('webconference.waiting.error')}
-        </Alert>
+        </StatusScreen.Alert>
       )}
       <ButtonBeta
         data-testid="waiting-page-refresh"
@@ -44,6 +38,6 @@ export const WaitingPage = () => {
       >
         {t('webconference.waiting.refresh')}
       </ButtonBeta>
-    </div>
+    </StatusScreen>
   );
 };

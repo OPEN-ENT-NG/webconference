@@ -1,11 +1,13 @@
 import { IWebApp } from '@edifice.io/client';
 import {
   AppIcon,
+  Flex,
   Heading,
   useBreakpoint,
   useEdificeIcons,
 } from '@edifice.io/react';
 import { useTranslation } from 'react-i18next';
+import styles from './AppBreadcrumb.module.css';
 
 // The platform registers the app with the "web-conference-large" icon, which has no
 // sprite in the design system: the Visioconf pictogram is set explicitly instead.
@@ -31,21 +33,26 @@ export const AppBreadcrumb = () => {
   };
 
   return (
-    // Full width on small screens, it sends the header actions to a row of their own.
-    <nav
+    <Flex
+      as="nav"
+      align="center"
       aria-label={t('webconference.breadcrumb', { ns: 'webconference' })}
-      className={`d-flex align-items-center col-12 col-md-auto ${getIconClass(app)}`}
+      className={`${styles.breadcrumb} ${getIconClass(app)}`}
     >
-      <ol className="breadcrumb d-flex align-items-center mb-0">
-        <li className="breadcrumb-item d-flex align-items-center gap-12">
-          <a href={app.address} className="d-flex" aria-label={app.displayName}>
+      <Flex as="ol" align="center" wrap="wrap" className={styles.list}>
+        <Flex as="li" align="center" gap="12">
+          <a
+            href={app.address}
+            className={styles.link}
+            aria-label={app.displayName}
+          >
             <AppIcon app={app} size={md ? '40' : '32'} />
           </a>
           <Heading level="h1" headingStyle={md ? 'h3' : 'h4'}>
             {app.displayName}
           </Heading>
-        </li>
-      </ol>
-    </nav>
+        </Flex>
+      </Flex>
+    </Flex>
   );
 };

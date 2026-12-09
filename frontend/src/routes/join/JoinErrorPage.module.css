@@ -1,0 +1,8 @@
+.page {
+  padding-block: var(--primitive-spacer-32);
+  text-align: center;
+}
+
+.summary {
+  width: 100%;
+}

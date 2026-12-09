@@ -1,4 +1,4 @@
-import { Heading } from '@edifice.io/react';
+import { Flex, Heading } from '@edifice.io/react';
 import { useTranslation } from 'react-i18next';
 import { RoomActionsMenu } from '~/features/rooms/RoomActionsMenu/RoomActionsMenu';
 import { RoomInviteLinks } from '~/features/rooms/RoomInviteLinks/RoomInviteLinks';
@@ -7,6 +7,7 @@ import { useRoomRights } from '~/hooks/useRoomRights';
 import { useWorkflowRights } from '~/hooks/useWorkflowRights';
 import { Room } from '~/models/room';
 import { hasActiveSession } from '~/utils/room';
+import styles from './RoomDetails.module.css';
 import { SessionBadge } from './SessionBadge';
 import { useRoomMetadata } from './useRoomMetadata';
 
@@ -20,14 +21,17 @@ export const RoomDetails = ({ room }: { room: Room }) => {
   const isActive = hasActiveSession(room);
 
   return (
-    <section
+    <Flex
+      as="section"
       data-testid="room-details"
       aria-labelledby={ROOM_DETAILS_TITLE_ID}
-      className="d-flex flex-column gap-24 py-16 px-lg-64"
+      direction="column"
+      gap="24"
+      className={styles.details}
     >
-      <div className="d-flex flex-column gap-16">
-        <div className="d-flex align-items-start gap-12">
-          <div className="d-flex flex-column align-items-start gap-8 gap-lg-4 flex-fill overflow-hidden">
+      <Flex direction="column" gap="16">
+        <Flex align="start" gap="12">
+          <div className={styles.summary}>
             {/* Focusable so a room chosen in the stacked list moves the focus to its details. */}
             <Heading
               id={ROOM_DETAILS_TITLE_ID}
@@ -35,30 +39,29 @@ export const RoomDetails = ({ room }: { room: Room }) => {
               level="h2"
               headingStyle="h3"
               tabIndex={-1}
-              className="text-break"
+              className={styles.title}
             >
               {room.name}
             </Heading>
-            <p
-              data-testid="room-details-metadata"
-              className="small text-subtext mb-0"
-            >
+            <p data-testid="room-details-metadata" className={styles.metadata}>
               {metadata}
             </p>
             <SessionBadge isActive={isActive} />
           </div>
           {canManage && canCreate && <RoomActionsMenu room={room} />}
-        </div>
+        </Flex>
         {canContrib && <RoomSessionActions room={room} />}
         {isActive && room.opener && (
-          <p data-testid="room-details-opener" className="mb-0">
+          <p data-testid="room-details-opener" className={styles.opener}>
             {t('webconference.session.started.by', { name: room.opener })}
           </p>
         )}
-      </div>
-      <div
+      </Flex>
+      <Flex
         data-testid="room-details-links"
-        className="d-flex flex-column gap-16 border-top pt-24"
+        direction="column"
+        gap="16"
+        className={styles.links}
       >
         <Heading
           data-testid="room-details-links-title"
@@ -70,7 +73,7 @@ export const RoomDetails = ({ room }: { room: Room }) => {
             : t('webconference.room.links')}
         </Heading>
         <RoomInviteLinks room={room} />
-      </div>
-    </section>
+      </Flex>
+    </Flex>
   );
 };

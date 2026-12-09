@@ -1,0 +1,19 @@
+/* Keeps noPadding below 768px: the mobile rule of PageLayout on its content comes later than its
+   no-padding modifier, with the same specificity, and puts the 16px back. */
+.content {
+  --pagelayout-content-padding-x: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet {
+  padding-inline: var(--primitive-spacer-16);
+  background-color: var(--primitive-white);
+  box-shadow: var(--primitive-box-shadow);
+}
+
+@media (min-width: 1024px) {
+  .sheet {
+    margin-inline: var(--primitive-spacer-48);
+  }
+}

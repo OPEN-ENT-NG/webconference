@@ -1,6 +1,7 @@
 import {
   ButtonBeta,
   Checkbox,
+  Flex,
   FormControl,
   FormText,
   Input,
@@ -19,6 +20,7 @@ import { useWorkflowRights } from '~/hooks/useWorkflowRights';
 import { useGetAllowsPublic } from '~/services/queries/rooms.queries';
 import { isAllowedStreamingLink, isValidStreamingKey } from '~/utils/streaming';
 import { RoomFormValues } from './room-form';
+import styles from './RoomFormOptions.module.css';
 
 type CheckboxName = Extract<
   keyof RoomFormValues,
@@ -98,7 +100,7 @@ export const RoomFormOptions = ({
         status={error ? 'invalid' : undefined}
       >
         <Label>{label}</Label>
-        <div className="d-flex align-items-center gap-8">
+        <Flex align="center" gap="8">
           <Input
             data-testid={testId}
             type={type}
@@ -110,7 +112,7 @@ export const RoomFormOptions = ({
             {...register(name, { validate })}
           />
           {action}
-        </div>
+        </Flex>
         {error && (
           <div id={errorId} data-testid={`${testId}-error`}>
             <FormText>{error.message}</FormText>
@@ -121,11 +123,15 @@ export const RoomFormOptions = ({
   };
 
   return (
-    <fieldset
+    <Flex
+      as="fieldset"
       data-testid="room-form-options"
-      className="d-flex flex-column gap-12"
+      direction="column"
+      gap="12"
     >
-      <legend className="h4 mb-12">{t('webconference.room.options')}</legend>
+      <legend className={styles.legend}>
+        {t('webconference.room.options')}
+      </legend>
       {renderCheckbox(
         'allow_waiting_room',
         t('webconference.room.generate.waiting.room'),
@@ -162,10 +168,10 @@ export const RoomFormOptions = ({
             aria-label={t('webconference.room.streaming.key.show')}
             aria-pressed={isKeyVisible}
             aria-controls="room-streaming_key"
-            className="flex-shrink-0"
+            className={styles.toggle}
             onClick={() => setIsKeyVisible((isVisible) => !isVisible)}
           />,
         )}
-    </fieldset>
+    </Flex>
   );
 };

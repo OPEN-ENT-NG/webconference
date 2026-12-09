@@ -1,7 +1,8 @@
-import { ButtonBeta, Heading } from '@edifice.io/react';
+import { ButtonBeta, Flex, Heading } from '@edifice.io/react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useRouteError } from 'react-router-dom';
 import { AppPageLayout } from '~/components/AppPageLayout/AppPageLayout';
+import styles from './PageError.module.css';
 
 export const PageError = () => {
   const error = useRouteError();
@@ -16,19 +17,19 @@ export const PageError = () => {
 
   return (
     <AppPageLayout data-testid="page-error">
-      <div className="d-flex flex-column gap-16 align-items-center mt-64">
+      <Flex direction="column" gap="16" align="center" className={styles.page}>
         <Heading
           data-testid="page-error-title"
           level="h1"
           headingStyle="h2"
-          className="text-secondary"
+          className={styles.title}
         >
           {t('oops')}
         </Heading>
         <ButtonBeta data-testid="page-error-back" onClick={goBack}>
           {t('back')}
         </ButtonBeta>
-      </div>
+      </Flex>
     </AppPageLayout>
   );
 };

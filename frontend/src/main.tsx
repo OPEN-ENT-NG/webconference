@@ -1,3 +1,8 @@
+// Before the components: their CSS modules come after the framework styles and win at equal
+// specificity.
+import '@edifice.io/bootstrap/dist/index.css';
+import './styles/edifice2d/index.css';
+
 import React from 'react';
 
 import { createRoot } from 'react-dom/client';
@@ -7,10 +12,6 @@ import './i18n';
 import { Providers } from './providers';
 import { AppThemeProvider } from './providers/AppThemeProvider';
 import { router } from './routes';
-
-import '@edifice.io/bootstrap/dist/index.css';
-import './styles/utilities.css';
-import './styles/edifice2d/index.css';
 
 const rootElement = document.getElementById('root');
 const root = createRoot(rootElement!);

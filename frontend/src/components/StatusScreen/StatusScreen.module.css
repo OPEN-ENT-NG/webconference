@@ -1,0 +1,33 @@
+.screen {
+  padding-block: var(--primitive-spacer-16);
+  text-align: center;
+}
+
+.text,
+.alert {
+  flex: none;
+  width: 100%;
+}
+
+.text {
+  margin-bottom: 0;
+}
+
+/* The screen centers its content: an alert keeps its text aligned to the start. */
+.alert {
+  text-align: start;
+}
+
+@media (min-width: 768px) {
+  .screen {
+    justify-content: center;
+    padding-block: var(--primitive-spacer-32);
+  }
+}
+
+@media (min-width: 1024px) {
+  .text,
+  .alert {
+    width: 50%;
+  }
+}

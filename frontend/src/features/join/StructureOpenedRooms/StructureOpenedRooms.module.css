@@ -1,0 +1,18 @@
+/* One line per row, as in the mockup: on a narrow screen the table scrolls sideways instead. */
+.rooms {
+  flex: none;
+  width: 100%;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.heading {
+  font-size: var(--primitive-font-size-small);
+  line-height: var(--primitive-font-lineheight-2xs);
+}
+
+@media (min-width: 1024px) {
+  .rooms {
+    width: 50%;
+  }
+}

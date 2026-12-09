@@ -1,0 +1,32 @@
+/* The mockups set this heading in the body font. */
+.title {
+  font-family: var(--font-family-body), sans-serif;
+  font-size: var(--primitive-font-size-small);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--primitive-font-lineheight-2xs);
+}
+
+/* Above the details on small screens, the cards scroll sideways to keep the details in sight. */
+.items {
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.item {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .items {
+    flex-direction: column;
+    overflow-x: visible;
+  }
+
+  .item {
+    flex-shrink: 1;
+    max-width: none;
+  }
+}

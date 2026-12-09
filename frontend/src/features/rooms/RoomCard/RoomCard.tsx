@@ -1,8 +1,9 @@
-import { Card, Tooltip } from '@edifice.io/react';
+import { Card, Flex, Tooltip } from '@edifice.io/react';
 import { IconRecordVideo } from '@edifice.io/react/icons';
 import { useTranslation } from 'react-i18next';
 import { Room } from '~/models/room';
 import { hasActiveSession } from '~/utils/room';
+import styles from './RoomCard.module.css';
 import { useRoomIndicators } from './useRoomIndicators';
 
 type RoomCardProps = {
@@ -28,34 +29,34 @@ export const RoomCard = ({
     <div data-testid="room-card">
       <Card isSelectable={false} isClickable={false} isSelected={isSelected}>
         <Card.Body space="8">
-          <span className="d-flex p-8 bg-white rounded-3 flex-shrink-0">
+          <Flex as="span" className={styles.icon}>
             <IconRecordVideo width={20} height={20} />
-          </span>
-          <div className="flex-fill overflow-hidden">
-            <Card.Title className="mb-0">
-              {/* Card's own click target cannot be named: the room name is the card's control,
-                  stretched over the whole card. */}
+          </Flex>
+          <div className={styles.content}>
+            <Card.Title className={styles.title}>
+              {/* Card's own click target cannot be named: the room name is the card's control. */}
               <button
                 data-testid="room-card-select"
                 type="button"
                 aria-current={isSelected ? 'true' : undefined}
-                className="stretched-link d-block w-100 p-0 border-0 bg-transparent text-reset text-start text-truncate fw-normal"
+                className={styles.select}
                 onClick={() => onSelect(room.id)}
               >
                 {room.name}
               </button>
             </Card.Title>
             {subtitle && (
-              <Card.Text className="caption text-subtext">{subtitle}</Card.Text>
+              <Card.Text className={styles.subtitle}>{subtitle}</Card.Text>
             )}
           </div>
           {indicators.length > 0 && (
-            // Raised above the stretched room button so the tooltips receive hover.
-            <div
+            <Flex
               data-testid="room-card-indicators"
-              className="d-flex flex-column gap-8 position-relative z-2"
+              direction="column"
+              gap="8"
+              className={styles.indicators}
             >
-              {indicators.map(({ label, Icon, className, isDecorative }) => (
+              {indicators.map(({ label, Icon, tone, isDecorative }) => (
                 <Tooltip
                   key={label}
                   data-testid="room-card-indicator"
@@ -68,11 +69,11 @@ export const RoomCard = ({
                     aria-label={isDecorative ? undefined : label}
                     width={16}
                     height={16}
-                    className={className}
+                    className={styles[tone]}
                   />
                 </Tooltip>
               ))}
-            </div>
+            </Flex>
           )}
         </Card.Body>
       </Card>

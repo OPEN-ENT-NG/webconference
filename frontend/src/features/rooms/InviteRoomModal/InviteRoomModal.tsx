@@ -1,6 +1,7 @@
 import {
   Alert,
   ButtonBeta,
+  Flex,
   FormControl,
   FormText,
   Input,
@@ -111,7 +112,7 @@ export const InviteRoomModal = ({ room, onClose }: InviteRoomModalProps) => {
         {t('webconference.invitation.title')}
       </ModalBeta.Header>
       <ModalBeta.Body>
-        <div className="d-flex flex-column gap-12">
+        <Flex direction="column" gap="12">
           <div ref={recipientsRef}>
             <InvitationRecipients
               roomId={room.id}
@@ -154,7 +155,7 @@ export const InviteRoomModal = ({ room, onClose }: InviteRoomModalProps) => {
           <Alert type="warning">
             {t('webconference.invitation.link.warning')}
           </Alert>
-        </div>
+        </Flex>
       </ModalBeta.Body>
       <ModalBeta.Footer>
         <ButtonBeta

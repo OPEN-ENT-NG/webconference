@@ -1,0 +1,10 @@
+/* The 80px badge of the mockup around its 40px icon: 16px of padding plus the icon's 4px margin. */
+.badge {
+  padding: var(--primitive-spacer-16);
+  background-color: var(--primitive-neo-yellow-200);
+  border-radius: 50%;
+}
+
+.icon {
+  margin: var(--primitive-spacer-4);
+}
