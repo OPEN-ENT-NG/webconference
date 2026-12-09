@@ -202,9 +202,22 @@ public class RoomControllerSettingsTest extends RoomControllerTestBase {
 
     @Test
     public void roomWithoutNameIsRefused(TestContext ctx) {
-        create("false", new JsonObject().put("name", "")).onComplete(ctx.asyncAssertSuccess(reply -> {
-            ctx.assertEquals(400, reply.status());
+        create("false", new JsonObject().put("name", "")).compose(empty -> {
+            ctx.assertEquals(400, empty.status());
+            return create("false", new JsonObject().put("name", "   "));
+        }).onComplete(ctx.asyncAssertSuccess(blank -> {
+            ctx.assertEquals(400, blank.status());
             verify(roomService, never()).create(anyString(), any(), any(), anyBoolean(), any());
+        }));
+    }
+
+    @Test
+    public void roomIsCreatedWithItsNameTrimmed(TestContext ctx) {
+        roomIsCreatedAs(new JsonObject().put("id", "room-1").put("name", "Maths"));
+
+        create("false", new JsonObject().put("name", "  Maths  ")).onComplete(ctx.asyncAssertSuccess(reply -> {
+            ctx.assertEquals(200, reply.status());
+            verify(roomService).create(anyString(), argThat(room -> "Maths".equals(room.getString("name"))), any(), eq(false), any());
         }));
     }
 
@@ -310,10 +323,24 @@ public class RoomControllerSettingsTest extends RoomControllerTestBase {
 
         update("false", new JsonObject().put("name", "")).compose(empty -> {
             ctx.assertEquals(400, empty.status());
+            return update("false", new JsonObject().put("name", "   "));
+        }).compose(blank -> {
+            ctx.assertEquals(400, blank.status());
             return update("false", new JsonObject());
         }).onComplete(ctx.asyncAssertSuccess(missing -> {
             ctx.assertEquals(400, missing.status());
             verify(roomService, never()).updateSettings(anyString(), any(), any());
+        }));
+    }
+
+    @Test
+    public void roomIsRenamedWithItsNameTrimmed(TestContext ctx) {
+        usePlatformWithoutPublicLinks();
+        settingsAreSavedAs(savedRoom());
+
+        update("false", new JsonObject().put("name", "  Maths  ")).onComplete(ctx.asyncAssertSuccess(reply -> {
+            ctx.assertEquals(200, reply.status());
+            verify(roomService).updateSettings(eq("room-1"), argThat(room -> "Maths".equals(room.getString("name"))), any());
         }));
     }
 

@@ -300,11 +300,13 @@ public class RoomController extends ControllerHelper {
         final Handler<Either<String, JsonObject>> handler = eventHelper.onCreateResource(request, RESOURCE_NAME, defaultResponseHandler(request));
         RequestUtils.bodyToJson(request, pathPrefix + "room", room -> {
             UserUtils.getUserInfos(eb, request, user -> {
-                if (room.getString(Field.NAME, "").isEmpty()) {
+                String name = room.getString(Field.NAME, "").trim();
+                if (name.isEmpty()) {
                     log.error("[WebConference@RoomController::create] Room name is empty");
                     handler.handle(new Either.Left<>("[WebConference@RoomController::create] Room name is empty"));
                     return;
                 }
+                room.put(Field.NAME, name);
                 String invalidSetting = RoomSettingsValidator.validate(room, user, null);
                 if (invalidSetting != null) {
                     log.error("[WebConference@RoomController::create] Invalid room settings: " + invalidSetting);
@@ -328,11 +330,13 @@ public class RoomController extends ControllerHelper {
         boolean guestLinkEnabled = Boolean.parseBoolean(request.getParam("isPublic"));
         Handler<Either<String, JsonObject>> handler = defaultResponseHandler(request);
         RequestUtils.bodyToJson(request, pathPrefix + "room", room -> {
-            if (room.getString(Field.NAME, "").isEmpty()) {
+            String name = room.getString(Field.NAME, "").trim();
+            if (name.isEmpty()) {
                 log.error("[WebConference@RoomController::update] Room name is empty");
                 handler.handle(new Either.Left<>("[WebConference@RoomController::update] Room name is empty"));
                 return;
             }
+            room.put(Field.NAME, name);
             UserUtils.getUserInfos(eb, request, user -> roomService.get(id, current -> {
                 if (current.isLeft()) {
                     handler.handle(current);

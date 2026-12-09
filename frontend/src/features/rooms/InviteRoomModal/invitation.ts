@@ -58,6 +58,12 @@ export const INVITATION_FIELDS: InvitationField[] = [
 
 export const INVITATION_TOAST_ID = 'invitation';
 
+// The link must be clickable: shown as text only, it would not take the invitees to the room.
+const linksTo = (body: string, link: string) =>
+  Array.from(
+    new DOMParser().parseFromString(body, 'text/html').querySelectorAll('a'),
+  ).some((anchor) => anchor.getAttribute('href') === link);
+
 export const getInvitationErrors = ({
   invitees,
   subject,
@@ -71,7 +77,7 @@ export const getInvitationErrors = ({
   if (!subject.trim()) {
     errors.subject = 'webconference.invitation.subject.required';
   }
-  if (!body.includes(link)) {
+  if (!linksTo(body, link)) {
     errors.message = 'webconference.invitation.link.required';
   }
   return errors;

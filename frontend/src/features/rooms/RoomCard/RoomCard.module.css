@@ -66,3 +66,9 @@
 .nameSkeleton {
   height: var(--primitive-font-lineheight-xs);
 }
+
+/* Fills the 2rem line of .subtitle, its top kept as a gap below the name. */
+.subtitleSkeleton {
+  height: calc(2rem - var(--primitive-spacer-4));
+  margin-top: var(--primitive-spacer-4);
+}

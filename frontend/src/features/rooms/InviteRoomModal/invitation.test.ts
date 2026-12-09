@@ -69,4 +69,32 @@ describe('invitation', () => {
       message: 'webconference.invitation.link.required',
     });
   });
+
+  test('requires the room link as the target of a link, not as text only', () => {
+    const invitation = {
+      link: 'https://ent.example/join',
+      subject: 'Invitation',
+      invitees: ['user-1'],
+    };
+    const linkError = { message: 'webconference.invitation.link.required' };
+
+    expect(
+      getInvitationErrors({
+        ...invitation,
+        body: "<a href='Conseil de classe'>https://ent.example/join</a>",
+      }),
+    ).toEqual(linkError);
+    expect(
+      getInvitationErrors({
+        ...invitation,
+        body: '<p>Rejoignez https://ent.example/join</p>',
+      }),
+    ).toEqual(linkError);
+    expect(
+      getInvitationErrors({
+        ...invitation,
+        body: "<p>Rejoignez <a href='https://ent.example/join'>la salle</a></p>",
+      }),
+    ).toEqual({});
+  });
 });

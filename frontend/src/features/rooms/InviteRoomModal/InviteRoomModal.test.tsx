@@ -7,9 +7,9 @@ import { holdRequest } from '~/mocks/hold';
 import { renderWithRooms } from '~/mocks/render';
 import { mockRooms } from '~/mocks/rooms';
 import { server } from '~/mocks/server';
+import { fillIndexedPlaceholders } from '~/utils/placeholders';
 import { RoomsPage } from '~/routes/rooms/RoomsPage';
 import { baseURL } from '~/services/api/rooms.service';
-import { fillIndexedPlaceholders } from '~/utils/placeholders';
 
 type EditorStubProps = {
   content: string;
@@ -42,8 +42,8 @@ vi.mock('@edifice.io/react/editor', () => ({
 
 const LINK = `${window.location.origin}/webconference/rooms/room-1/join`;
 const DEFAULT_BODY = fillIndexedPlaceholders(
-  i18n.t('webconference.invitation.default.body', { ns: 'webconference' }),
-  ['Conseil de classe', LINK, LINK],
+  i18n.t('webconference.invitation.message.default', { ns: 'webconference' }),
+  ['Conseil de classe', LINK],
 );
 const SEARCH_TIMEOUT = { timeout: 3000 };
 
@@ -169,11 +169,28 @@ describe('InviteRoomModal', () => {
   });
 
   test('keeps a placeholder typed in the room name as it is', async () => {
-    const { editor } = await openInvitationModal('Salle {1}');
+    const { editor } = await openInvitationModal('Salle [[link]] {1}');
 
     const body = editor.value;
-    expect(body).toContain('« Salle {1} »');
+    expect(body).toContain('« Salle [[link]] {1} »');
     expect(body).toContain(`<a href='${LINK}'>${LINK}</a>`);
+  });
+
+  test('links the message to the room whatever a platform overrides the former body with', async () => {
+    // The text of the former module: its indexed values would now put the room name in the href.
+    // Merged as a bundle: addResource would read the dots of the key as a path.
+    const bundle = { ...i18n.getResourceBundle('fr', 'webconference') };
+    i18n.addResourceBundle('fr', 'webconference', {
+      'webconference.invitation.default.body':
+        "<div>Voici le lien d'accès à la salle : <a href='{0}'>{1}</a></div>",
+    });
+    onTestFinished(() => {
+      i18n.removeResourceBundle('fr', 'webconference');
+      i18n.addResourceBundle('fr', 'webconference', bundle);
+    });
+    const { editor } = await openInvitationModal();
+
+    expect(editor).toHaveValue(DEFAULT_BODY);
   });
 
   test('shows each missing part under its field and focuses the first one', async () => {

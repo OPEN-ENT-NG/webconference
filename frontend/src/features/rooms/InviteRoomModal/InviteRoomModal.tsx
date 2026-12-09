@@ -39,9 +39,12 @@ type InviteRoomModalProps = {
 export const InviteRoomModal = ({ room, onClose }: InviteRoomModalProps) => {
   const { t } = useTranslation('webconference');
   const link = getRoomJoinUrl(room.id);
+  // Not the former "default.body" key: platforms may still override it with the text of the former
+  // module, whose {0} was the link, and the room name would end up in the href. The values are not
+  // given to t: i18next would read a "[[link]]" typed in the room name as a placeholder.
   const defaultBody = fillIndexedPlaceholders(
-    t('webconference.invitation.default.body'),
-    [escapeHtml(room.name), link, link],
+    t('webconference.invitation.message.default'),
+    [escapeHtml(room.name), link],
   );
   const [recipients, setRecipients] = useState<InvitationRecipient[]>([]);
   const [subject, setSubject] = useState(() =>

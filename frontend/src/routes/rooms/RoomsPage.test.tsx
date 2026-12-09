@@ -41,10 +41,30 @@ describe('RoomsPage', () => {
     const skeleton = await screen.findByRole('status');
     expect(skeleton).toHaveAttribute('aria-busy', 'true');
     expect(skeleton).toHaveTextContent('Chargement en cours…');
+    expect(
+      within(skeleton).queryByTestId('room-card-skeleton-structure'),
+    ).not.toBeInTheDocument();
 
     release();
     expect(await findRoomList()).toBeInTheDocument();
     expect(skeleton).not.toBeInTheDocument();
+  });
+
+  test('holds the line of the structure in the skeleton cards when the user has several structures', async () => {
+    mockUserInfoResponse({
+      structures: ['d4c3b2a1', 'e5f6a7b8'],
+      structureNames: ['Fake School', 'Other School'],
+    });
+    const release = holdRequest('get', `${baseURL}/rooms`);
+    renderWithRooms(<RoomsPage />);
+
+    const skeleton = await screen.findByRole('status');
+    expect(
+      await within(skeleton).findAllByTestId('room-card-skeleton-structure'),
+    ).toHaveLength(3);
+
+    release();
+    expect(await findRoomList()).toBeInTheDocument();
   });
 
   test('lists the rooms by name and selects the first one', async () => {

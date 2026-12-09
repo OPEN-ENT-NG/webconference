@@ -4,8 +4,8 @@ import { forwardRef, useImperativeHandle, useRef } from 'react';
 import i18n from '~/i18n';
 import { waitForDialogToClose } from '~/mocks/dialog';
 import { server } from '~/mocks/server';
-import { baseURL } from '~/services/api/rooms.service';
 import { fillIndexedPlaceholders } from '~/utils/placeholders';
+import { baseURL } from '~/services/api/rooms.service';
 import {
   User,
   findAlert,
@@ -47,8 +47,8 @@ vi.mock('@edifice.io/react/editor', () => ({
 const LINK = `${window.location.origin}/webconference/rooms/room-1/join`;
 const DEFAULT_SUBJECT = 'Invitation à la visioconférence « Conseil de classe »';
 const DEFAULT_BODY = fillIndexedPlaceholders(
-  i18n.t('webconference.invitation.default.body', { ns: 'webconference' }),
-  ['Conseil de classe', LINK, LINK],
+  i18n.t('webconference.invitation.message.default', { ns: 'webconference' }),
+  ['Conseil de classe', LINK],
 );
 
 const invitationRequests = (requests: ApiRequest[]) =>

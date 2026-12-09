@@ -108,7 +108,7 @@
   "webconference.invitation.subject.label": "Subject",
   "webconference.invitation.subject.placeholder": "Invitation title",
   "webconference.invitation.default.subject": "Invitation to the video conference “[[name]]”",
-  "webconference.invitation.default.body": "<div>Hello,<br/><br/>You are invited to the video conference “{0}”.<br/><br/>To join the room, click this link: <a href='{1}'>{2}</a><br/><br/>Kind regards,</div>",
+  "webconference.invitation.message.default": "<div>Hello,<br/><br/>You are invited to the video conference “{0}”.<br/><br/>To join the room, click this link: <a href='{1}'>{1}</a><br/><br/>Kind regards,</div>",
   "webconference.invitation.link.warning": "Make sure to keep the room link in the message.",
   "webconference.invitation.message.label": "Message",
   "webconference.invitation.recipient.bookmark": "Favorite: [[name]]",

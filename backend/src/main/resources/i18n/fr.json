@@ -35,7 +35,7 @@
   "webconference.delete": "Supprimer",
   "webconference.invitation": "Envoyer une invitation",
   "webconference.invitation.cc.label": "Destinataires",
-  "webconference.invitation.default.body": "<div>Bonjour,<br/><br/>Vous êtes invité à la visioconférence « {0} ».<br/><br/>Pour rejoindre la salle, cliquez sur ce lien : <a href='{1}'>{2}</a><br/><br/>Cordialement,</div>",
+  "webconference.invitation.message.default": "<div>Bonjour,<br/><br/>Vous êtes invité à la visioconférence « {0} ».<br/><br/>Pour rejoindre la salle, cliquez sur ce lien : <a href='{1}'>{1}</a><br/><br/>Cordialement,</div>",
   "webconference.invitation.default.subject": "Invitation à la visioconférence « [[name]] »",
   "webconference.invitation.error.bookmark": "Les membres de ce favori n'ont pas pu être récupérés.",
   "webconference.invitation.recipients.required": "Ajoutez au moins un destinataire.",
