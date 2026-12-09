@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { odeServices } from '@edifice.io/client';
 import { useToast } from '@edifice.io/react';
-import { configure } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import i18n from '~/i18n';
 import { queryClient } from '~/providers';
@@ -45,6 +45,10 @@ beforeAll(() =>
   }),
 );
 afterEach(() => {
+  // Testing Library unmounts after this hook (after-hooks run in reverse order). Still mounted,
+  // a query could refetch into the cleared cache from the default handlers, and hand those
+  // rooms to the next test: the tree goes first.
+  cleanup();
   server.resetHandlers();
   queryClient.clear();
   // odeServices caches the session user, which tests override per case.
