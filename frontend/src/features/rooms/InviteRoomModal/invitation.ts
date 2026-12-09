@@ -47,7 +47,7 @@ export const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (character) => HTML_ENTITIES[character]);
 
 export type InvitationField = 'recipients' | 'subject' | 'message';
-export type InvitationErrors = Partial<Record<InvitationField, string>>;
+type InvitationErrors = Partial<Record<InvitationField, string>>;
 
 // In the order of the form: the focus goes to the first field to fix.
 export const INVITATION_FIELDS: InvitationField[] = [

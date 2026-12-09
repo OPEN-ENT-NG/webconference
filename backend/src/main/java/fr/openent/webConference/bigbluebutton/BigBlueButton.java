@@ -150,6 +150,20 @@ public class BigBlueButton implements RoomProvider {
         }
     }
 
+    // A BBB that cannot be reached only fails the request future: without this, the caller never gets an answer.
+    private static <T> Handler<Throwable> failureTo(Handler<Either<String, T>> handler, String message) {
+        return throwable -> {
+            log.error(message, throwable);
+            handler.handle(new Either.Left<>(throwable.toString()));
+        };
+    }
+
+    // The platform limits keep their own key, for the join page to explain them.
+    private static String refusalReason(String messageKey, String genericMessage) {
+        ErrorCode code = ErrorCode.get(messageKey);
+        return code != null ? code.code() : genericMessage;
+    }
+
     private String encodeParams(String param) {
         String encodedName;
         try {
@@ -207,6 +221,10 @@ public class BigBlueButton implements RoomProvider {
                 .onSuccess(response -> response.bodyHandler(body -> {
                     try {
                         Document res = parseResponse(body);
+                        if (res == null) {
+                            handler.handle(new Either.Left<>("[WebConference@BigBlueButton] Unreadable creation response"));
+                            return;
+                        }
                         XPathFactory xpf = XPathFactory.newInstance();
                         XPath path = xpf.newXPath();
                         String returnCode = path.evaluate("/response/returncode", res.getDocumentElement());
@@ -215,28 +233,15 @@ public class BigBlueButton implements RoomProvider {
                             log.error("[WebConference@create] Error in creating session : " + body);
                             log.error("[WebConference@create] Response : " + response);
                             String messageKey = path.evaluate("/response/messageKey", res.getDocumentElement());
-                            ErrorCode code = ErrorCode.get(messageKey);
-                            switch (code) {
-                                case TOO_MANY_SESSIONS_PER_STRUCTURE:
-                                    handler.handle(new Either.Left<>(ErrorCode.TOO_MANY_SESSIONS_PER_STRUCTURE.code()));
-                                    return;
-                                case TOO_MANY_USERS:
-                                    handler.handle(new Either.Left<>(ErrorCode.TOO_MANY_USERS.code()));
-                                    return;
-                                case TOO_MANY_SESSIONS:
-                                    handler.handle(new Either.Left<>(ErrorCode.TOO_MANY_SESSIONS.code()));
-                                    return;
-                                default:
-                                    handler.handle(new Either.Left<>("[WebConference@BigBlueButton] Failed to create meeting"));
-                                    return;
-                            }
+                            handler.handle(new Either.Left<>(refusalReason(messageKey, "[WebConference@BigBlueButton] Failed to create meeting")));
+                            return;
                         }
 
                         String internalId = path.evaluate("/response/internalMeetingID", res.getDocumentElement());
-                        if (internalId == null)
+                        if (internalId == null || internalId.isEmpty())
                             handler.handle(new Either.Left<>("[WebConference@BigBlueButton] No internal id"));
                         else handler.handle(new Either.Right<>(internalId));
-                    } catch (XPathExpressionException | NullPointerException e) {
+                    } catch (XPathExpressionException e) {
                         log.error("[WebConference@BigBlueButton] Failed to parse creation response", e);
                         handler.handle(new Either.Left<>(e.toString()));
                     }
@@ -259,34 +264,26 @@ public class BigBlueButton implements RoomProvider {
                         try {
                             if (response.statusCode() != 302) {
                                 Document res = parseResponse(body);
+                                if (res == null) {
+                                    handler.handle(new Either.Left<>("[WebConference@BigBlueButton] Unreadable joining check response"));
+                                    return;
+                                }
                                 XPathFactory xpf = XPathFactory.newInstance();
                                 XPath path = xpf.newXPath();
                                 String returnCode = path.evaluate("/response/returncode", res.getDocumentElement());
 
                                 if (!"FOUND".equals(returnCode)) {
                                     String messageKey = path.evaluate("/response/messageKey", res.getDocumentElement());
-                                    ErrorCode code = ErrorCode.get(messageKey);
-                                    switch (code) {
-                                        case TOO_MANY_SESSIONS_PER_STRUCTURE:
-                                            handler.handle(new Either.Left<>(ErrorCode.TOO_MANY_SESSIONS_PER_STRUCTURE.code()));
-                                            return;
-                                        case TOO_MANY_USERS:
-                                            handler.handle(new Either.Left<>(ErrorCode.TOO_MANY_USERS.code()));
-                                            return;
-                                        case TOO_MANY_SESSIONS:
-                                            handler.handle(new Either.Left<>(ErrorCode.TOO_MANY_SESSIONS.code()));
-                                            return;
-                                        default:
-                                            handler.handle(new Either.Left<>("[WebConference@BigBlueButton] Failed to check meeting joining"));
-                                            return;
-                                    }
+                                    handler.handle(new Either.Left<>(refusalReason(messageKey, "[WebConference@BigBlueButton] Failed to check meeting joining")));
+                                    return;
                                 }
 
                                 log.error("[WebConference@BigBlueButton] Error in format joining check response");
                                 handler.handle(new Either.Left<>("Error response format is not valid"));
+                                return;
                             }
                             handler.handle(new Either.Right<>("Redirection found."));
-                        } catch (XPathExpressionException | NullPointerException e) {
+                        } catch (XPathExpressionException e) {
                             log.error("[WebConference@BigBlueButton] Failed to parse joining check response", e);
                             handler.handle(new Either.Left<>(e.toString()));
                         }
@@ -340,7 +337,8 @@ public class BigBlueButton implements RoomProvider {
                             handler.handle(new Either.Left<>(throwable.toString()));
                         });
                     }
-                });
+                })
+                .onFailure(failureTo(handler, "[WebConference@BigBlueButton] Failed to reach BBB to end meeting : " + meetingId));
     }
 
     @Override
@@ -365,7 +363,8 @@ public class BigBlueButton implements RoomProvider {
                     } else {
                         handler.handle(new Either.Right<>(true));
                     }
-                });
+                })
+                .onFailure(failureTo(handler, "[WebConference@BigBlueButton] Failed to reach BBB to start streaming meeting : " + meetingId));
     }
 
     @Override
@@ -390,7 +389,8 @@ public class BigBlueButton implements RoomProvider {
                     } else {
                         handler.handle(new Either.Right<>(true));
                     }
-                });
+                })
+                .onFailure(failureTo(handler, "[WebConference@BigBlueButton] Failed to reach BBB to stop streaming meeting : " + meetingId));
     }
 
     @Override
@@ -437,7 +437,8 @@ public class BigBlueButton implements RoomProvider {
                             handler.handle(new Either.Left<>(throwable.toString()));
                         });
                     }
-                });
+                })
+                .onFailure(failureTo(handler, "[WebConference@BigBlueButton] Failed to reach BBB to check meeting status : " + meetingId));
     }
 
     @Override
@@ -445,7 +446,6 @@ public class BigBlueButton implements RoomProvider {
         String parameter = "callbackURL=" + this.encodeParams(webhook);
         String checksum = checksum(Actions.CREATE_HOOK + parameter + this.secret);
         String url = this.host + this.apiEndpoint + "/" + Actions.CREATE_HOOK + "?" + parameter + "&checksum=" + checksum;
-        log.info("[WebConference@BigBlueButton] web hook end point : " + url);
 
         RequestOptions requestOptions = new RequestOptions()
                 .setAbsoluteURI(url)
@@ -484,7 +484,8 @@ public class BigBlueButton implements RoomProvider {
                             handler.handle(new Either.Left<>(throwable.toString()));
                         });
                     }
-                });
+                })
+                .onFailure(failureTo(handler, "[WebConference@BigBlueButton] Failed to reach BBB to register web hook"));
     }
 
     @Override
@@ -537,7 +538,8 @@ public class BigBlueButton implements RoomProvider {
                             handler.handle(new Either.Left<>(throwable.toString()));
                         });
                     }
-                });
+                })
+                .onFailure(failureTo(handler, "[WebConference@BigBlueButton] Failed to reach BBB to get meeting info : " + meetingId));
     }
 
     @Override

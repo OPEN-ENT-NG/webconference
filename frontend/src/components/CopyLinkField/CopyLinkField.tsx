@@ -66,7 +66,6 @@ export const CopyLinkField = ({
         {/* Every link has its copy button: the name tells them apart, starting with the visible text. */}
         <ButtonBeta
           data-testid="copy-link-field-copy"
-          type="button"
           variant="ghost"
           color="tertiary"
           leftIcon={<IconCopy />}

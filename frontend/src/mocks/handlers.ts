@@ -262,7 +262,6 @@ const defaultHandlers = [
 const roomsHandlers = [
   http.get(`${baseURL}/rooms`, () => HttpResponse.json(mockRooms)),
   http.get(`${baseURL}/rooms/rights/all`, () => HttpResponse.json(mockRights)),
-  http.get(`${baseURL}/rooms/:id`, () => HttpResponse.json(mockRoomRecord)),
   http.post(`${baseURL}/rooms/:isPublic`, async ({ request }) =>
     HttpResponse.json({
       ...mockRoomRecord,

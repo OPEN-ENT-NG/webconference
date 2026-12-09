@@ -17,12 +17,10 @@ import org.entcore.common.sql.SqlConfs;
 public class WebConference extends BaseServer {
 
 	public static String DB_SCHEMA;
-	public static String GROUPS_TABLE;
 	public static String MEMBERS_TABLE;
 	public static String ROOM_TABLE;
 	public static String ROOM_SHARES_TABLE;
 	public static String SESSION_TABLE;
-	public static String USERS_TABLE;
 
 	public static final String VIEW_WORKFLOW = "webconference.view";
 	public static final String CREATE_WORKFLOW = "webconference.create";
@@ -56,12 +54,10 @@ public class WebConference extends BaseServer {
 		EventStore eventStore = EventStoreFactory.getFactory().getEventStore(WebConference.class.getSimpleName());
 
 		DB_SCHEMA = "webconference";
-		GROUPS_TABLE = DB_SCHEMA + ".groups";
 		MEMBERS_TABLE = DB_SCHEMA + ".members";
 		ROOM_TABLE = DB_SCHEMA + ".room";
 		ROOM_SHARES_TABLE = DB_SCHEMA + ".room_shares";
 		SESSION_TABLE = DB_SCHEMA + ".session";
-		USERS_TABLE = DB_SCHEMA + ".users";
 
 
 		// Sharing configuration

@@ -296,7 +296,7 @@ public class RoomController extends ControllerHelper {
     @ApiDoc("Create a room")
     public void create(HttpServerRequest request) {
         boolean isPublic = Boolean.parseBoolean(request.getParam("isPublic"));
-        String referer = request.headers().contains("referer") ? request.getHeader("referer") : request.scheme() + "://" + getHost(request) + "/webconference";
+        String referer = request.headers().contains("referer") ? request.getHeader("referer") : getScheme(request) + "://" + getHost(request) + "/webconference";
         final Handler<Either<String, JsonObject>> handler = eventHelper.onCreateResource(request, RESOURCE_NAME, defaultResponseHandler(request));
         RequestUtils.bodyToJson(request, pathPrefix + "room", room -> {
             UserUtils.getUserInfos(eb, request, user -> {
@@ -327,19 +327,26 @@ public class RoomController extends ControllerHelper {
         String id = request.getParam("id");
         boolean guestLinkEnabled = Boolean.parseBoolean(request.getParam("isPublic"));
         Handler<Either<String, JsonObject>> handler = defaultResponseHandler(request);
-        RequestUtils.bodyToJson(request, pathPrefix + "room", room -> UserUtils.getUserInfos(eb, request, user -> roomService.get(id, current -> {
-            if (current.isLeft()) {
-                handler.handle(current);
+        RequestUtils.bodyToJson(request, pathPrefix + "room", room -> {
+            if (room.getString(Field.NAME, "").isEmpty()) {
+                log.error("[WebConference@RoomController::update] Room name is empty");
+                handler.handle(new Either.Left<>("[WebConference@RoomController::update] Room name is empty"));
                 return;
             }
-            String invalidSetting = RoomSettingsValidator.validate(room, user, current.right().getValue());
-            if (invalidSetting != null) {
-                log.error("[WebConference@RoomController::update] Invalid settings for room " + id + ": " + invalidSetting);
-                handler.handle(new Either.Left<>(invalidSetting));
-                return;
-            }
-            saveSettings(request, id, room, guestLinkEnabled, canManageGuestLink(user), handler);
-        })));
+            UserUtils.getUserInfos(eb, request, user -> roomService.get(id, current -> {
+                if (current.isLeft()) {
+                    handler.handle(current);
+                    return;
+                }
+                String invalidSetting = RoomSettingsValidator.validate(room, user, current.right().getValue());
+                if (invalidSetting != null) {
+                    log.error("[WebConference@RoomController::update] Invalid settings for room " + id + ": " + invalidSetting);
+                    handler.handle(new Either.Left<>(invalidSetting));
+                    return;
+                }
+                saveSettings(request, id, room, guestLinkEnabled, canManageGuestLink(user), handler);
+            }));
+        });
     }
 
     private void saveSettings(HttpServerRequest request, String id, JsonObject room, boolean guestLinkEnabled,
@@ -586,6 +593,11 @@ public class RoomController extends ControllerHelper {
                     }
 
                     userService.getUsers(authorizedUsers, authorizedUsers, userEvent -> {
+                        if (userEvent.isLeft()) {
+                            log.error("[WebConference@join] Failed to get the users the room " + roomId + " is shared with", userEvent.left().getValue());
+                            renderError(request);
+                            return;
+                        }
                         String userId = user.getUserId();
                         JsonArray usersJson = userEvent.right().getValue(); //get all users able to access and modify conference room
                         JsonArray users = new JsonArray();
@@ -1020,28 +1032,24 @@ public class RoomController extends ControllerHelper {
             UserUtils.getUserInfos(eb, request, user -> {
                 if (user != null) {
                     final String roomId = request.params().get("id");
-                    Map<String, Object> idUsers = share.getJsonObject("users").getMap();
-                    Map<String, Object> idGroups = share.getJsonObject("groups").getMap();
-                    Map<String, Object> idBookmarks = share.getJsonObject("bookmarks").getMap();
+                    JsonObject users = sharedWith(share, "users");
 
                     // Update 'collab' property as needed
                     List<Map<String, Object>> idsObjects = new ArrayList<>();
-                    idsObjects.add(idUsers);
-                    idsObjects.add(idGroups);
-                    idsObjects.add(idBookmarks);
+                    idsObjects.add(users.getMap());
+                    idsObjects.add(sharedWith(share, "groups").getMap());
+                    idsObjects.add(sharedWith(share, "bookmarks").getMap());
                     updateRoomCollabProp(roomId, user, idsObjects);
 
                     // Fix bug auto-unsharing
                     roomService.getSharedWithMe(roomId, user, event -> {
                         if (event.isRight() && event.right().getValue() != null) {
                             JsonArray rights = event.right().getValue();
-                            String id = user.getUserId();
-                            share.getJsonObject("users").put(id, new JsonArray());
-
+                            JsonArray ownRights = new JsonArray();
                             for (int i = 0; i < rights.size(); i++) {
-                                JsonObject right = rights.getJsonObject(i);
-                                share.getJsonObject("users").getJsonArray(id).add(right.getString("action"));
+                                ownRights.add(rights.getJsonObject(i).getString("action"));
                             }
+                            users.put(user.getUserId(), ownRights);
 
                             // Classic sharing stuff (putting or removing ids from form_shares table accordingly)
                             this.getShareService().share(user.getUserId(), roomId, share, r -> {
@@ -1054,6 +1062,7 @@ public class RoomController extends ControllerHelper {
                             });
                         } else {
                             log.error("[WebConference@getSharedWithMe] Fail to get user's shared rights");
+                            renderError(request);
                         }
                     });
                 } else {
@@ -1064,10 +1073,24 @@ public class RoomController extends ControllerHelper {
         });
     }
 
+    // The share panel may leave out a kind of member it shares with nobody: the share service reads it as empty too.
+    private static JsonObject sharedWith(JsonObject share, String kind) {
+        JsonObject members = share.getJsonObject(kind);
+        if (members == null) {
+            members = new JsonObject();
+            share.put(kind, members);
+        }
+        return members;
+    }
+
     private void updateRoomCollabProp(String roomId, UserInfos user, List<Map<String, Object>> idsObjects) {
         roomService.get(roomId, getEvent -> {
             if (getEvent.isRight()) {
                 JsonObject room = getEvent.right().getValue();
+                if (room.isEmpty()) {
+                    log.error("[WebConference@updateRoomCollabProp] Room not found : " + roomId);
+                    return;
+                }
 
                 boolean isShared = false;
                 int i = 0;
@@ -1095,7 +1118,7 @@ public class RoomController extends ControllerHelper {
                     i++;
                 }
 
-                if (!isShared && !room.getString("owner").equals(user.getUserId())) {
+                if (!isShared && !user.getUserId().equals(room.getString("owner"))) {
                     isShared = true;
                 }
 

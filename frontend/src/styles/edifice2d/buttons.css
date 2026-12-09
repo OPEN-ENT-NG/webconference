@@ -4,7 +4,6 @@
    padding, so they keep the ButtonBeta size. */
 [data-product='edifice2d'] .btn.btn-ghost-tertiary {
   --edifice-btn-font-family: var(--font-button-tertiary-family);
-  --edifice-btn-font-size: var(--font-button-tertiary-size);
   --edifice-btn-font-weight: var(--font-weight-bold);
   --edifice-btn-line-height: var(--font-button-tertiary-lineheight);
   --edifice-btn-border-radius: var(--radius-button);
@@ -15,8 +14,6 @@
   --edifice-btn-padding-x: calc(
     var(--primitive-spacer-24) - var(--edifice-btn-border-width)
   );
-  --edifice-btn-bg: transparent;
-  --edifice-btn-border-color: transparent;
   --edifice-btn-color: var(--color-text-button-tertiary-other-default);
   --edifice-btn-hover-bg: var(--primitive-grey-100);
   --edifice-btn-hover-border-color: transparent;
@@ -24,7 +21,6 @@
   --edifice-btn-active-bg: var(--primitive-grey-200);
   --edifice-btn-active-border-color: transparent;
   --edifice-btn-active-color: var(--color-text-button-tertiary-other-default);
-  --edifice-btn-disabled-bg: transparent;
   --edifice-btn-disabled-border-color: transparent;
   --edifice-btn-disabled-color: var(--color-text-button-tertiary-other-disable);
 }

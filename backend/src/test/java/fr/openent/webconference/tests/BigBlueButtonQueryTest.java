@@ -10,7 +10,6 @@ import io.vertx.ext.unit.TestContext;
 import io.vertx.ext.unit.junit.VertxUnitRunner;
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -28,8 +27,6 @@ import static fr.openent.webconference.tests.Stubs.onEventLoop;
 /** Asking a BigBlueButton server about a meeting, its stream and the webhook. */
 @RunWith(VertxUnitRunner.class)
 public class BigBlueButtonQueryTest {
-    private static final String UNREACHABLE_BUG = "BUG: this BigBlueButton call has no onFailure: when BBB cannot be reached "
-            + "the handler is never called, so the route waiting for it never answers (GET /rooms hangs as soon as a room has an active session)";
     // A missing answer shows as a failure after this delay rather than after the runner's two minutes.
     private static final long NO_ANSWER_TIMEOUT_MS = 10000;
 
@@ -251,37 +248,31 @@ public class BigBlueButtonQueryTest {
         addWebHook(bbb).onComplete(ctx.asyncAssertSuccess(result -> ctx.assertTrue(result.isLeft())));
     }
 
-    @Ignore(UNREACHABLE_BUG)
     @Test(timeout = NO_ANSWER_TIMEOUT_MS)
     public void runningCheckOnAnUnreachableServerFails(TestContext ctx) {
         assertFailsWhenUnreachable(ctx, this::isRunning);
     }
 
-    @Ignore(UNREACHABLE_BUG)
     @Test(timeout = NO_ANSWER_TIMEOUT_MS)
     public void meetingInfoOnAnUnreachableServerFails(TestContext ctx) {
         assertFailsWhenUnreachable(ctx, this::meetingInfo);
     }
 
-    @Ignore(UNREACHABLE_BUG)
     @Test(timeout = NO_ANSWER_TIMEOUT_MS)
     public void endOnAnUnreachableServerFails(TestContext ctx) {
         assertFailsWhenUnreachable(ctx, this::end);
     }
 
-    @Ignore(UNREACHABLE_BUG)
     @Test(timeout = NO_ANSWER_TIMEOUT_MS)
     public void startStreamingOnAnUnreachableServerFails(TestContext ctx) {
         assertFailsWhenUnreachable(ctx, this::startStreaming);
     }
 
-    @Ignore(UNREACHABLE_BUG)
     @Test(timeout = NO_ANSWER_TIMEOUT_MS)
     public void stopStreamingOnAnUnreachableServerFails(TestContext ctx) {
         assertFailsWhenUnreachable(ctx, this::stopStreaming);
     }
 
-    @Ignore(UNREACHABLE_BUG)
     @Test(timeout = NO_ANSWER_TIMEOUT_MS)
     public void webhookRegistrationOnAnUnreachableServerFails(TestContext ctx) {
         assertFailsWhenUnreachable(ctx, this::addWebHook);

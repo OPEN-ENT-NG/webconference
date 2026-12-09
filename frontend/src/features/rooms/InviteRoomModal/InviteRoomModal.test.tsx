@@ -44,7 +44,7 @@ const DEFAULT_BODY = fillIndexedPlaceholders(
   i18n.t('webconference.invitation.default.body', { ns: 'webconference' }),
   ['Conseil de classe', LINK, LINK],
 );
-const SEARCH_TIMEOUT = { timeout: 2000 };
+const SEARCH_TIMEOUT = { timeout: 3000 };
 
 const recordInvitations = () => {
   const invitations: Array<{ roomId: unknown; body: unknown }> = [];

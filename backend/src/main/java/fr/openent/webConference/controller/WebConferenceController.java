@@ -9,6 +9,7 @@ import fr.wseduc.security.ActionType;
 import fr.wseduc.security.SecuredAction;
 import fr.wseduc.webutils.http.Renders;
 import io.vertx.core.http.HttpServerRequest;
+import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 import org.entcore.common.controller.ControllerHelper;
 import org.entcore.common.events.EventStore;
@@ -69,12 +70,25 @@ public class WebConferenceController extends ControllerHelper {
     public void getConfig(final HttpServerRequest request) {
         JsonObject safeConfig = config.copy();
 
-        JsonObject bigbluebuttonConfig = safeConfig.getJsonObject("bigbluebutton", null);
-        if (bigbluebuttonConfig != null) {
-            if (bigbluebuttonConfig.getString("secret", null) != null) bigbluebuttonConfig.put("secret", "**********");
+        // One BBB server is configured as an object, several as an array (see RoomProviderPool).
+        Object bigbluebuttonConfig = safeConfig.getValue("bigbluebutton");
+        if (bigbluebuttonConfig instanceof JsonObject) {
+            maskSecret((JsonObject) bigbluebuttonConfig);
+        } else if (bigbluebuttonConfig instanceof JsonArray) {
+            for (Object server : (JsonArray) bigbluebuttonConfig) {
+                if (server instanceof JsonObject) {
+                    maskSecret((JsonObject) server);
+                }
+            }
         }
 
         renderJson(request, safeConfig);
+    }
+
+    private static void maskSecret(JsonObject bigbluebuttonConfig) {
+        if (bigbluebuttonConfig.getString("secret", null) != null) {
+            bigbluebuttonConfig.put("secret", "**********");
+        }
     }
 
     @Get("/config/share")

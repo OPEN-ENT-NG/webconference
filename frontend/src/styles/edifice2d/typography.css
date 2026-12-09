@@ -3,10 +3,7 @@
 [data-product='edifice2d'] {
   --edifice-family-primary: var(--font-family-title), sans-serif;
   --edifice-font-sans-serif: var(--font-family-body), sans-serif;
-  --edifice-body-font-family: var(--edifice-font-sans-serif);
   --edifice-body-color: var(--primitive-text-color-default);
-  --edifice-body-color-rgb: 56, 56, 56;
 
   font-family: var(--edifice-body-font-family);
-  color: var(--edifice-body-color);
 }

@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Room } from '~/models/room';
 import { hasActiveSession } from '~/utils/room';
 
-export type RoomIndicator = {
+type RoomIndicator = {
   label: string;
   Icon: ComponentType<SVGProps<SVGSVGElement>>;
   tone: 'success' | 'neutral';

@@ -21,10 +21,6 @@ const createRoomsService = (baseURL: string) => ({
     return odeServices.http().get<Room[]>(`${baseURL}/rooms`);
   },
 
-  getRoom(roomId: string) {
-    return odeServices.http().get<RoomRecord>(`${baseURL}/rooms/${roomId}`);
-  },
-
   createRoom(room: RoomPayload) {
     return odeServices
       .http()

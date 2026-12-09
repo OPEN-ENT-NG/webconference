@@ -64,7 +64,6 @@ export const RoomActionsMenu = ({ room }: { room: Room }) => {
           <ButtonBeta
             {...triggerProps}
             data-testid="room-actions-menu-trigger"
-            type="button"
             aria-label={t('webconference.room.actions')}
             color="tertiary"
             variant="ghost"

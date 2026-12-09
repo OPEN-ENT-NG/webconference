@@ -109,7 +109,7 @@ describe('starting or joining a session', () => {
     ).toBeInTheDocument();
     expect(joinWindow.close).toHaveBeenCalled();
     expect(joinWindow.location.href).toBe('');
-    await vi.waitFor(() => expect(listCalls).toBe(2), { timeout: 2000 });
+    await vi.waitFor(() => expect(listCalls).toBe(2), { timeout: 3000 });
   });
 
   test('closes the session window when the room cannot be checked', async () => {

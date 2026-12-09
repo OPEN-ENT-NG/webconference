@@ -1,4 +1,5 @@
 import { ButtonBeta, Flex, Heading } from '@edifice.io/react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useRouteError } from 'react-router-dom';
 import { AppPageLayout } from '~/components/AppPageLayout/AppPageLayout';
@@ -9,7 +10,7 @@ export const PageError = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
 
-  console.error(error);
+  useEffect(() => console.error(error), [error]);
 
   // The window opened to join a room has no history: going back would do nothing there.
   const goBack = () =>

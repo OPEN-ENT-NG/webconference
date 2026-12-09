@@ -46,7 +46,7 @@ const RoomsLayout = ({ rooms }: { rooms: Room[] }) => {
           data-testid="rooms-layout-details"
         >
           <div ref={detailsRef}>
-            <RoomDetails room={selectedRoom} />
+            <RoomDetails key={selectedRoom.id} room={selectedRoom} />
           </div>
         </Grid.Col>
       </Grid>
@@ -64,7 +64,7 @@ export const RoomsPage = () => {
 
   if (isPending || isRightsPending) return <LoadingScreen position={false} />;
 
-  // A failed refetch keeps the rooms already loaded on screen.
+  // Only a failed first load of the rooms or the rights gets here: a failed refetch keeps the data on screen.
   if (!rooms || !rights) {
     return (
       <Alert type="danger" className={styles.error}>

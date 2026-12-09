@@ -10,7 +10,6 @@ import io.vertx.ext.unit.junit.VertxUnitRunner;
 import org.entcore.common.user.UserInfos;
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -193,8 +192,6 @@ public class RoomControllerSettingsTest extends RoomControllerTestBase {
                         verify(roomService).create(eq("https://" + HOST + "/webconference"), any(), any(), eq(false), any())));
     }
 
-    @Ignore("BUG: without a Referer, RoomController.create builds the room link with request.scheme(), which is http "
-            + "behind the platform proxy, instead of getScheme(request), which reads X-Forwarded-Proto")
     @Test
     public void roomLinkWithoutRefererKeepsTheSchemeOfThePlatform(TestContext ctx) {
         roomIsCreatedAs(new JsonObject().put("id", "room-1"));
@@ -305,6 +302,19 @@ public class RoomControllerSettingsTest extends RoomControllerTestBase {
                     ctx.assertEquals("https://" + HOST + "/webconference/pub/token-1", reply.json().getString("guest_link"));
                     verify(guestLinkService, never()).setEnabled(anyString(), anyBoolean());
                 }));
+    }
+
+    @Test
+    public void roomCannotBeUpdatedWithoutName(TestContext ctx) {
+        settingsAreSavedAs(savedRoom());
+
+        update("false", new JsonObject().put("name", "")).compose(empty -> {
+            ctx.assertEquals(400, empty.status());
+            return update("false", new JsonObject());
+        }).onComplete(ctx.asyncAssertSuccess(missing -> {
+            ctx.assertEquals(400, missing.status());
+            verify(roomService, never()).updateSettings(anyString(), any(), any());
+        }));
     }
 
     @Test

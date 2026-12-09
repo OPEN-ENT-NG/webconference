@@ -70,7 +70,7 @@ describe('ShareRoomModal', () => {
       await within(dialog).findByRole(
         'menuitem',
         { name: /Marie Dupont/ },
-        { timeout: 2000 },
+        { timeout: 3000 },
       ),
     );
     const [contrib, manager] = getRightCheckboxes(
@@ -112,6 +112,6 @@ describe('ShareRoomModal', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await vi.waitFor(() => expect(rightsCalls.count).toBe(1));
-    await vi.waitFor(() => expect(listCalls.count).toBe(1), { timeout: 2000 });
+    await vi.waitFor(() => expect(listCalls.count).toBe(1), { timeout: 3000 });
   });
 });

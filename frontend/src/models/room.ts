@@ -1,4 +1,4 @@
-export type GuestLinkState = 'next' | 'current';
+type GuestLinkState = 'next' | 'current';
 
 export type Room = {
   id: string;

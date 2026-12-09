@@ -14,7 +14,6 @@ import io.vertx.ext.unit.TestContext;
 import io.vertx.ext.unit.junit.VertxUnitRunner;
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -103,8 +102,6 @@ public class GuestControllerTest {
         }));
     }
 
-    @Ignore("BUG: GuestController.status sets Cache-Control: no-store, then renderJson replaces it with "
-            + "no-cache, must-revalidate: the guest state answer may be stored by caches, unlike the other guest answers")
     @Test
     public void statusIsNeverStored(TestContext ctx) {
         linkIs(GuestLinkState.OPEN);
@@ -190,6 +187,18 @@ public class GuestControllerTest {
             assertGuestHeaders(ctx, reply);
             verifyZeroInteractions(guestLinkService);
         }));
+    }
+
+    @Test
+    public void joinThatIsNotAFormSendsTheGuestBackWithAnError(TestContext ctx) {
+        server.call(controller::join).method(HttpMethod.POST).uri("/webconference/pub/" + TOKEN + "/join")
+                .param("token", TOKEN).json(new JsonObject().put("name", "Jean")).send()
+                .onComplete(ctx.asyncAssertSuccess(reply -> {
+                    ctx.assertEquals(303, reply.status());
+                    ctx.assertEquals("/webconference/pub/" + TOKEN + "?error=invalid-name", reply.header("Location"));
+                    assertGuestHeaders(ctx, reply);
+                    verifyZeroInteractions(guestLinkService);
+                }));
     }
 
     @Test

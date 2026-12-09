@@ -15,7 +15,7 @@ type EndSessionModalProps = {
   onCancel: () => void;
 };
 
-export const getEndSessionMessage = (
+const getEndSessionMessage = (
   t: TFunction,
   { participantCount, moderatorCount }: MeetingInfo,
 ) => {

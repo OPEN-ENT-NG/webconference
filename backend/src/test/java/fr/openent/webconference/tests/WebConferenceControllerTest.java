@@ -10,7 +10,6 @@ import io.vertx.ext.unit.junit.VertxUnitRunner;
 import org.entcore.common.events.EventStore;
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -88,8 +87,6 @@ public class WebConferenceControllerTest {
                 ctx.assertEquals(moduleConfig, reply.json())));
     }
 
-    @Ignore("BUG: WebConferenceController.getConfig reads bigbluebutton with getJsonObject: with several BBB servers "
-            + "(a JSON array, supported by RoomProviderPool) it throws a ClassCastException, and those secrets would not be masked")
     @Test
     public void configurationWithSeveralBbbServersIsGivenWithoutTheirSecrets(TestContext ctx) {
         WebConferenceController controller = controllerWith(new JsonObject()

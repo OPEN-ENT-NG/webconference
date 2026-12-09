@@ -146,7 +146,6 @@ export const InvitationRecipients = ({
                   : displayName}
                 <ButtonBeta
                   data-testid="invitation-recipients-remove"
-                  type="button"
                   variant="ghost"
                   color="tertiary"
                   size="sm"

@@ -83,8 +83,6 @@ export const roomQueryOptions = {
     }),
 };
 
-export const useGetRooms = () => useQuery(roomQueryOptions.list());
-
 export const useGetRoomRights = () => useQuery(roomQueryOptions.rights());
 
 export const useGetAllowsPublic = () =>

@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { wrapper } from '~/mocks/render';
 import { server } from '~/mocks/server';
 import { baseURL } from '~/services/api/rooms.service';
-import { useGetRooms } from '~/services/queries/rooms.queries';
+import { useSortedRooms } from '~/hooks/useSortedRooms';
 
 const replace = vi.fn();
 
@@ -69,7 +69,7 @@ describe('Providers', () => {
       ),
     );
 
-    const { result } = renderHook(() => useGetRooms(), { wrapper });
+    const { result } = renderHook(() => useSortedRooms(), { wrapper });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(replace).not.toHaveBeenCalled();

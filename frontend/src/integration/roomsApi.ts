@@ -141,7 +141,6 @@ export const mockRoomsApi = ({
 
   return {
     requests: recordApiRequests(),
-    getRoom: (id: string) => findRoom(id),
     // Changes made on the server by someone else.
     updateRoom: (id: string, changes: Partial<Room>) => {
       updateRoom(id, changes);

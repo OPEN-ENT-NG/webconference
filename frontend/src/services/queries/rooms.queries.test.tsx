@@ -4,18 +4,20 @@ import { http, HttpResponse } from 'msw';
 import { wrapper } from '~/mocks/render';
 import { mockRooms } from '~/mocks/rooms';
 import { server } from '~/mocks/server';
+import { useSortedRooms } from '~/hooks/useSortedRooms';
 import { baseURL } from '~/services/api/rooms.service';
-import { useCreateRoom, useGetRooms } from './rooms.queries';
+import { sortRoomsByName } from '~/utils/room';
+import { useCreateRoom } from './rooms.queries';
 
 describe('rooms queries', () => {
-  test('useGetRooms returns the rooms list', async () => {
-    const { result } = renderHook(() => useGetRooms(), { wrapper });
+  test('useSortedRooms returns the rooms sorted by name', async () => {
+    const { result } = renderHook(() => useSortedRooms(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toStrictEqual(mockRooms);
+    expect(result.current.data).toStrictEqual(sortRoomsByName(mockRooms));
   });
 
-  test('useGetRooms refetches the list when the user comes back to the page', async () => {
+  test('useSortedRooms refetches the list when the user comes back to the page', async () => {
     let listCalls = 0;
     server.use(
       http.get(`${baseURL}/rooms`, () => {
@@ -23,13 +25,13 @@ describe('rooms queries', () => {
         return HttpResponse.json(mockRooms);
       }),
     );
-    const { result } = renderHook(() => useGetRooms(), { wrapper });
+    const { result } = renderHook(() => useSortedRooms(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
+    onTestFinished(() => focusManager.setFocused(undefined));
     act(() => focusManager.setFocused(true));
 
     await waitFor(() => expect(listCalls).toBe(2));
-    focusManager.setFocused(undefined);
   });
 
   test('useCreateRoom refetches the rooms list', async () => {
@@ -42,7 +44,7 @@ describe('rooms queries', () => {
     );
 
     const { result } = renderHook(
-      () => ({ rooms: useGetRooms(), createRoom: useCreateRoom() }),
+      () => ({ rooms: useSortedRooms(), createRoom: useCreateRoom() }),
       { wrapper },
     );
     await waitFor(() => expect(result.current.rooms.isSuccess).toBe(true));

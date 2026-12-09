@@ -11,7 +11,6 @@ import io.vertx.ext.unit.TestContext;
 import io.vertx.ext.unit.junit.VertxUnitRunner;
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -165,8 +164,6 @@ public class BigBlueButtonMeetingTest {
         }));
     }
 
-    @Ignore("BUG: BigBlueButton.create switches on ErrorCode.get(messageKey), which is null for any other key: "
-            + "the switch throws a NullPointerException and the caller gets its toString instead of the generic message")
     @Test
     public void creationRefusedForAnotherReasonReportsTheGenericMessage(TestContext ctx) {
         server.reply("create", failure("idNotUnique"));
@@ -175,8 +172,6 @@ public class BigBlueButtonMeetingTest {
                 ctx.assertEquals("[WebConference@BigBlueButton] Failed to create meeting", result.left().getValue())));
     }
 
-    @Ignore("BUG: BigBlueButton.create checks internalId == null, but XPath returns an empty string for a missing node: "
-            + "a creation answer without internalMeetingID succeeds with an empty internal id")
     @Test
     public void creationAnswerWithoutInternalIdFails(TestContext ctx) {
         server.reply("create", response("SUCCESS"));
@@ -249,6 +244,14 @@ public class BigBlueButtonMeetingTest {
     }
 
     @Test
+    public void joinRefusedForAnotherReasonReportsTheGenericMessage(TestContext ctx) {
+        server.reply("join", failure("invalidPassword"));
+
+        join(bbb).onComplete(ctx.asyncAssertSuccess(result ->
+                ctx.assertEquals("[WebConference@BigBlueButton] Failed to check meeting joining", result.left().getValue())));
+    }
+
+    @Test
     public void unreadableJoinAnswerFails(TestContext ctx) {
         server.reply("join", "this is not xml");
 
@@ -263,8 +266,6 @@ public class BigBlueButtonMeetingTest {
                 .onComplete(ctx.asyncAssertSuccess(result -> ctx.assertTrue(result.isLeft())));
     }
 
-    @Ignore("BUG: BigBlueButton.join reports an answer that is not a redirection but says FOUND as a failure, "
-            + "then falls through and reports it again as a success: the caller is called twice")
     @Test
     public void joinCheckAnsweredWithoutRedirectionIsReportedOnce(TestContext ctx) {
         server.reply("join", response("FOUND"));

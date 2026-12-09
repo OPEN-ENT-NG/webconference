@@ -9,7 +9,6 @@ import io.vertx.ext.unit.TestContext;
 import io.vertx.ext.unit.junit.VertxUnitRunner;
 import org.entcore.common.user.UserInfos;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -326,8 +325,6 @@ public class RoomControllerJoinTest extends RoomControllerTestBase {
         join().onComplete(ctx.asyncAssertSuccess(reply -> ctx.assertEquals(500, reply.status())));
     }
 
-    @Ignore("BUG: RoomController.join reads userEvent.right().getValue() without checking for a failure: when the "
-            + "directory cannot list the shared users, a NullPointerException is thrown and the join request never gets an answer")
     @Test
     public void directoryFailureAnswersAnError(TestContext ctx) {
         doAnswer(later(left("directory down"))).when(userService).getUsers(any(), any(), any());

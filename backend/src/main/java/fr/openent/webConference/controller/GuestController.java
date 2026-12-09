@@ -76,8 +76,11 @@ public class GuestController extends ControllerHelper {
                 renderError(request);
                 return;
             }
+            // renderJson would replace the no-store of the guest headers.
             setGuestHeaders(request);
-            renderJson(request, new JsonObject().put("state", ar.result().name().toLowerCase(Locale.ROOT)));
+            request.response()
+                    .putHeader("Content-Type", "application/json")
+                    .end(new JsonObject().put("state", ar.result().name().toLowerCase(Locale.ROOT)).encode());
         });
     }
 
@@ -104,7 +107,13 @@ public class GuestController extends ControllerHelper {
     @Post("/pub/:token/join")
     @ApiDoc("Redirect a guest to the running session of the room")
     public void join(HttpServerRequest request) {
-        request.setExpectMultipart(true);
+        try {
+            request.setExpectMultipart(true);
+        } catch (IllegalStateException e) {
+            // Vert.x only decodes a form body: anything else cannot carry the guest name.
+            redirectToGuestPage(request, ERROR_INVALID_NAME);
+            return;
+        }
         request.endHandler(v -> {
             String name = sanitizeName(request.formAttributes().get("name"));
             if (name == null) {

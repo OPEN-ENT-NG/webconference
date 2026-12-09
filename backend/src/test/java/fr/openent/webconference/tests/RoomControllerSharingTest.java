@@ -13,7 +13,6 @@ import io.vertx.ext.unit.junit.VertxUnitRunner;
 import org.entcore.common.share.ShareService;
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -262,6 +261,19 @@ public class RoomControllerSharingTest extends RoomControllerTestBase {
     }
 
     @Test
+    public void kindOfMemberLeftOutOfTheShareIsSharedWithNobody(TestContext ctx) {
+        call(controller::shareResource).method(HttpMethod.PUT).param("id", "room-1").json(new JsonObject()).send()
+                .onComplete(ctx.asyncAssertSuccess(reply -> {
+                    ctx.assertEquals(200, reply.status());
+                    ArgumentCaptor<JsonObject> payload = ArgumentCaptor.forClass(JsonObject.class);
+                    verify(shareService).share(eq(OWNER), eq("room-1"), payload.capture(), any());
+                    ctx.assertEquals(new JsonObject().put(OWNER, new JsonArray()), payload.getValue().getJsonObject("users"));
+                    ctx.assertEquals(new JsonObject(), payload.getValue().getJsonObject("groups"));
+                    ctx.assertEquals(new JsonObject(), payload.getValue().getJsonObject("bookmarks"));
+                }));
+    }
+
+    @Test
     public void sharingRefusedByTheShareServiceIsReported(TestContext ctx) {
         doAnswer(later(left("invalid share"))).when(shareService).share(anyString(), anyString(), any(), any());
 
@@ -271,8 +283,6 @@ public class RoomControllerSharingTest extends RoomControllerTestBase {
         }));
     }
 
-    @Ignore("BUG: RoomController.shareResource only logs when the rights of the sharing user cannot be read: "
-            + "the share request never gets an answer")
     @Test
     public void sharingAnswersAnErrorWhenTheRightsOfTheUserCannotBeRead(TestContext ctx) {
         doAnswer(later(left("database down"))).when(roomService).getSharedWithMe(eq("room-1"), any(), any());

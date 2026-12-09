@@ -4,7 +4,6 @@ import {
   mockMeetingInfo,
   mockOpenedRooms,
   mockRights,
-  mockRoomRecord,
   mockRooms,
 } from '~/mocks/rooms';
 import { server } from '~/mocks/server';
@@ -51,13 +50,6 @@ describe('roomsService queries', () => {
       method: 'GET',
       path: '/webconference/rooms',
     });
-  });
-
-  test('gets one room', async () => {
-    await expect(roomsService.getRoom('room-1')).resolves.toStrictEqual(
-      mockRoomRecord,
-    );
-    expect(lastRequest().path).toBe('/webconference/rooms/room-1');
   });
 
   test('gets the rights of the user on all rooms', async () => {
@@ -227,12 +219,12 @@ describe('roomsService join', () => {
   test('opens a blank window that cannot reach back to the room list', () => {
     const joinWindow = { opener: window } as unknown as Window;
     const open = vi.spyOn(window, 'open').mockReturnValue(joinWindow);
+    onTestFinished(() => open.mockRestore());
 
     expect(roomsService.openJoinWindow()).toBe(joinWindow);
 
     expect(open).toHaveBeenCalledWith('', '_blank');
     expect(joinWindow.opener).toBeNull();
-    open.mockRestore();
   });
 
   test('builds the address of the page that joins a room', () => {
