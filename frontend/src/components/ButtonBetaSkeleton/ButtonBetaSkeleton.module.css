@@ -1,0 +1,6 @@
+/* The height of a ButtonBeta: its line and its vertical padding. */
+.button {
+  height: calc(
+    var(--primitive-font-lineheight-s) + 2 * var(--primitive-spacer-8)
+  );
+}

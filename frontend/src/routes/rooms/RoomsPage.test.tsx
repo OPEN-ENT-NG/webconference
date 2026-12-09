@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { mockUserInfo } from '~/mocks/handlers';
+import { holdRequest } from '~/mocks/hold';
 import { renderWithRooms } from '~/mocks/render';
 import { mockRooms } from '~/mocks/rooms';
 import { server } from '~/mocks/server';
@@ -33,6 +34,19 @@ const getDetails = (roomName: string) =>
   screen.getByRole('region', { name: roomName });
 
 describe('RoomsPage', () => {
+  test('stands a skeleton in for the rooms while they load', async () => {
+    const release = holdRequest('get', `${baseURL}/rooms`);
+    renderWithRooms(<RoomsPage />);
+
+    const skeleton = await screen.findByRole('status');
+    expect(skeleton).toHaveAttribute('aria-busy', 'true');
+    expect(skeleton).toHaveTextContent('Chargement en cours…');
+
+    release();
+    expect(await findRoomList()).toBeInTheDocument();
+    expect(skeleton).not.toBeInTheDocument();
+  });
+
   test('lists the rooms by name and selects the first one', async () => {
     mockRoomsResponse([mockRooms[1], mockRooms[0]]);
     renderWithRooms(<RoomsPage />);

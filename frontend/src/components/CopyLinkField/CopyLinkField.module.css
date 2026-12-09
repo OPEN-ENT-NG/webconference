@@ -33,3 +33,24 @@
     gap: var(--primitive-spacer-8);
   }
 }
+
+.labelSkeleton {
+  width: 26rem;
+  max-width: 100%;
+  height: var(--primitive-font-lineheight-xs);
+}
+
+/* A large Input: its line, its padding and its two 1px borders. */
+.inputSkeleton {
+  flex: 1 1 auto;
+  width: 100%;
+  height: calc(
+    var(--primitive-font-lineheight-xs) + 2 * var(--primitive-spacer-12) + 2px
+  );
+  border-radius: var(--primitive-border-radius-lg);
+}
+
+.copySkeleton {
+  flex-shrink: 0;
+  width: 15.6rem;
+}

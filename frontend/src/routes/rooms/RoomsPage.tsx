@@ -1,4 +1,4 @@
-import { Alert, Grid, LoadingScreen } from '@edifice.io/react';
+import { Alert, Grid } from '@edifice.io/react';
 import { useTranslation } from 'react-i18next';
 import { RoomDetails } from '~/features/rooms/RoomDetails/RoomDetails';
 import {
@@ -11,7 +11,9 @@ import { useSelectedRoom } from '~/hooks/useSelectedRoom';
 import { useSortedRooms } from '~/hooks/useSortedRooms';
 import { Room } from '~/models/room';
 import { useGetRoomRights } from '~/services/queries/rooms.queries';
+import { DETAILS_COLUMN, LIST_COLUMN } from './roomsColumns';
 import styles from './RoomsPage.module.css';
+import { RoomsPageSkeleton } from './RoomsPageSkeleton';
 import { useFocusRoomsHeadingAfterDeletion } from './useFocusRoomsHeadingAfterDeletion';
 import { useRevealRoomDetails } from './useRevealRoomDetails';
 
@@ -23,10 +25,7 @@ const RoomsLayout = ({ rooms }: { rooms: Room[] }) => {
     <>
       <Grid data-testid="rooms-layout" className={styles.layout}>
         <Grid.Col
-          sm="4"
-          md="8"
-          lg="3"
-          xl="4"
+          {...LIST_COLUMN}
           as="aside"
           data-testid="rooms-layout-list"
           aria-labelledby={ROOM_LIST_TITLE_ID}
@@ -38,13 +37,7 @@ const RoomsLayout = ({ rooms }: { rooms: Room[] }) => {
             onSelect={selectAndReveal}
           />
         </Grid.Col>
-        <Grid.Col
-          sm="4"
-          md="8"
-          lg="5"
-          xl="8"
-          data-testid="rooms-layout-details"
-        >
+        <Grid.Col {...DETAILS_COLUMN} data-testid="rooms-layout-details">
           <div ref={detailsRef}>
             <RoomDetails key={selectedRoom.id} room={selectedRoom} />
           </div>
@@ -62,7 +55,7 @@ export const RoomsPage = () => {
   // The room actions depend on the rights: shown before them, they would appear late or never.
   const { data: rights, isPending: isRightsPending } = useGetRoomRights();
 
-  if (isPending || isRightsPending) return <LoadingScreen position={false} />;
+  if (isPending || isRightsPending) return <RoomsPageSkeleton />;
 
   // Only a failed first load of the rooms or the rights gets here: a failed refetch keeps the data on screen.
   if (!rooms || !rights) {

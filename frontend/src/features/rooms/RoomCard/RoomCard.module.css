@@ -55,3 +55,14 @@
 .neutral {
   color: var(--primitive-legacy-grey-800);
 }
+
+/* The 20px icon and its 8px padding. */
+.iconSkeleton {
+  width: calc(2rem + 2 * var(--primitive-spacer-8));
+  height: calc(2rem + 2 * var(--primitive-spacer-8));
+  border-radius: var(--primitive-border-radius-lg);
+}
+
+.nameSkeleton {
+  height: var(--primitive-font-lineheight-xs);
+}

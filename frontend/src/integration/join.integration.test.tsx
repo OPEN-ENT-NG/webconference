@@ -216,6 +216,7 @@ describe('Join errors', () => {
     ).toBeInTheDocument();
     const openedRooms = await screen.findByRole('region', {
       name: 'Salle(s) ouverte(s)',
+      busy: false,
     });
     const [header, ...rows] = within(openedRooms).getAllByRole('row');
     expect(
@@ -258,6 +259,7 @@ describe('Join errors', () => {
 
     const openedRooms = await screen.findByRole('region', {
       name: 'Salle(s) ouverte(s)',
+      busy: false,
     });
     expect(within(openedRooms).getByText('Paul Martin')).toBeInTheDocument();
     expect(within(openedRooms).queryByRole('link')).not.toBeInTheDocument();

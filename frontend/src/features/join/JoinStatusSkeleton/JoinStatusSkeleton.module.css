@@ -1,0 +1,16 @@
+/* The 80px badge of JoinStatusIcon. */
+.icon {
+  height: 8rem;
+}
+
+.title {
+  width: 32rem;
+  max-width: 100%;
+  height: var(--primitive-font-lineheight-m);
+}
+
+.text {
+  width: 48rem;
+  max-width: 100%;
+  height: var(--primitive-font-lineheight-xs);
+}

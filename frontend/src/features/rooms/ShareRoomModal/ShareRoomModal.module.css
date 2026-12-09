@@ -5,3 +5,29 @@
 .search {
   flex: 1 1 auto;
 }
+
+.titleSkeleton {
+  width: 22rem;
+  height: var(--primitive-font-lineheight-s);
+}
+
+/* The search field: a default Input, its line, its padding and its two 1px borders. */
+.searchSkeleton {
+  width: 30rem;
+  max-width: 100%;
+  height: calc(
+    var(--primitive-font-lineheight-xs) + 2 * var(--primitive-spacer-8) + 2px
+  );
+  border-radius: var(--primitive-border-radius-lg);
+}
+
+/* The head row and the owner's row of the shares table. */
+.tableSkeleton {
+  height: 10rem;
+  border-radius: var(--primitive-border-radius-lg);
+}
+
+.bookmarkSkeleton {
+  width: 36.4rem;
+  max-width: 100%;
+}

@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { mockUserInfo } from '~/mocks/handlers';
+import { holdRequest } from '~/mocks/hold';
 import { renderWithProviders } from '~/mocks/render';
 import { server } from '~/mocks/server';
 import { routes } from '~/routes';
@@ -15,11 +16,29 @@ const renderRoot = () =>
   );
 
 describe('Root route', () => {
-  test('shows the application header once the client is initialised', async () => {
+  test('shows the app header over a skeleton of the rooms until the session loads', async () => {
+    const release = holdRequest('get', '/auth/oauth2/userinfo');
     renderRoot();
 
     expect(
       await screen.findByRole('heading', { name: 'Visioconférence' }),
+    ).toBeInTheDocument();
+    const skeleton = screen.getByRole('status');
+    expect(skeleton).toHaveTextContent('Chargement en cours…');
+
+    release();
+    expect(
+      await screen.findByRole('region', { name: 'Conseil de classe' }),
+    ).toBeInTheDocument();
+    expect(skeleton).not.toBeInTheDocument();
+  });
+
+  test('shows the application header in the page once the client is initialised', async () => {
+    renderRoot();
+
+    const header = await screen.findByTestId('root-header');
+    expect(
+      within(header).getByRole('heading', { name: 'Visioconférence' }),
     ).toBeInTheDocument();
   });
 

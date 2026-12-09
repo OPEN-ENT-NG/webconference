@@ -4,7 +4,7 @@ import {
   Flex,
   FormControl,
   FormText,
-  LoadingScreen,
+  Skeleton,
   UserSearch,
   UserSearchRef,
   Visible,
@@ -14,6 +14,7 @@ import {
 import { IconClose } from '@edifice.io/react/icons';
 import { Dispatch, SetStateAction, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadingLabel } from '~/components/LoadingLabel/LoadingLabel';
 import { useActionToast } from '~/hooks/useActionToast';
 import { useInnerFieldAttributes } from '~/hooks/useInnerFieldAttributes';
 import { roomsService } from '~/services/api/rooms.service';
@@ -110,7 +111,14 @@ export const InvitationRecipients = ({
         </p>
         {/* UserSearch only reads its bookmarks when mounted. */}
         {isPending ? (
-          <LoadingScreen position={false} />
+          <div
+            data-testid="invitation-recipients-skeleton"
+            role="status"
+            aria-busy="true"
+          >
+            <LoadingLabel />
+            <Skeleton variant="block" className={styles.searchSkeleton} />
+          </div>
         ) : (
           <UserSearch
             ref={searchRef}

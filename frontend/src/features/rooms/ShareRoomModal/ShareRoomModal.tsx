@@ -1,4 +1,4 @@
-import { Alert, ButtonBeta, LoadingScreen, ModalBeta } from '@edifice.io/react';
+import { Alert, ButtonBeta, ModalBeta } from '@edifice.io/react';
 import type { ShareResourcesRef } from '@edifice.io/react/modals';
 import { useQueryClient } from '@tanstack/react-query';
 import { Suspense, lazy, useRef, useState } from 'react';
@@ -12,6 +12,7 @@ import {
   useGetShareConfig,
 } from '~/services/queries/rooms.queries';
 import { ROOM_SHARE_ACTIONS, toDefaultShareActions } from './share-actions';
+import { ShareResourcesSkeleton } from './ShareResourcesSkeleton';
 import styles from './ShareRoomModal.module.css';
 
 const ShareResources = lazy(async () => {
@@ -59,7 +60,7 @@ export const ShareRoomModal = ({ room, onClose }: ShareRoomModalProps) => {
         <Alert type="info" className={styles.notice}>
           {t('explorer.modal.share.alert.community')}
         </Alert>
-        <Suspense fallback={<LoadingScreen position={false} />}>
+        <Suspense fallback={<ShareResourcesSkeleton />}>
           <ShareResources
             ref={shareResourcesRef}
             shareOptions={{

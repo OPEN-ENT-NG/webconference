@@ -150,6 +150,7 @@
   "webconference.waiting.error": "The room could not be checked. Click Refresh to try again.",
   "webconference.joining.error": "The room could not be joined. Please try again.",
   "webconference.joining.retry": "Try again",
+  "webconference.loading": "Loading…",
   "webconference.room.name.required": "Enter the room name.",
   "webconference.room.streaming.link.required": "Enter the stream link.",
   "webconference.room.streaming.key.required": "Enter the stream key."

@@ -6,6 +6,11 @@
   flex-direction: column;
 }
 
+/* The window's height, as PageLayout in its columns scroll mode. */
+.skeleton {
+  min-height: 100vh;
+}
+
 .sheet {
   padding-inline: var(--primitive-spacer-16);
   background-color: var(--primitive-white);

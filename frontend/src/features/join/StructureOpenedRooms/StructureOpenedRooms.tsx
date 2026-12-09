@@ -1,9 +1,11 @@
-import { LoadingScreen, Table, VisuallyHidden } from '@edifice.io/react';
+import { Table, VisuallyHidden } from '@edifice.io/react';
 import { useTranslation } from 'react-i18next';
+import { LoadingLabel } from '~/components/LoadingLabel/LoadingLabel';
 import { StatusScreen } from '~/components/StatusScreen/StatusScreen';
 import { useWorkflowRights } from '~/hooks/useWorkflowRights';
 import { useGetStructureOpenedRooms } from '~/services/queries/rooms.queries';
 import styles from './StructureOpenedRooms.module.css';
+import { StructureOpenedRoomsSkeletonRows } from './StructureOpenedRoomsSkeletonRows';
 import { WriteMessageLink } from './WriteMessageLink';
 
 export const StructureOpenedRooms = ({ roomId }: { roomId: string }) => {
@@ -15,8 +17,6 @@ export const StructureOpenedRooms = ({ roomId }: { roomId: string }) => {
     isError,
   } = useGetStructureOpenedRooms(roomId);
 
-  if (isPending) return <LoadingScreen />;
-
   if (isError) {
     return (
       <StatusScreen.Alert type="danger">
@@ -25,14 +25,20 @@ export const StructureOpenedRooms = ({ roomId }: { roomId: string }) => {
     );
   }
 
-  if (openedRooms.length === 0) return null;
+  if (!isPending && openedRooms.length === 0) return null;
 
   return (
     <section
       data-testid="structure-opened-rooms"
       aria-label={t('webconference.opened.rooms')}
+      aria-busy={isPending}
       className={styles.rooms}
     >
+      {isPending && (
+        <div role="status">
+          <LoadingLabel />
+        </div>
+      )}
       <Table>
         <Table.Thead>
           <Table.Tr>
@@ -52,21 +58,27 @@ export const StructureOpenedRooms = ({ roomId }: { roomId: string }) => {
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody data-testid="structure-opened-rooms-rows">
-          {openedRooms.map(({ id, displayName, roomName }) => (
-            <Table.Tr key={id} data-testid="structure-opened-rooms-row">
-              <Table.Td data-testid="structure-opened-rooms-organizer">
-                {displayName}
-              </Table.Td>
-              <Table.Td data-testid="structure-opened-rooms-room">
-                {roomName}
-              </Table.Td>
-              {canWriteMessage && (
-                <Table.Td>
-                  <WriteMessageLink userId={id} displayName={displayName} />
+          {isPending ? (
+            <StructureOpenedRoomsSkeletonRows
+              canWriteMessage={canWriteMessage}
+            />
+          ) : (
+            openedRooms.map(({ id, displayName, roomName }) => (
+              <Table.Tr key={id} data-testid="structure-opened-rooms-row">
+                <Table.Td data-testid="structure-opened-rooms-organizer">
+                  {displayName}
                 </Table.Td>
-              )}
-            </Table.Tr>
-          ))}
+                <Table.Td data-testid="structure-opened-rooms-room">
+                  {roomName}
+                </Table.Td>
+                {canWriteMessage && (
+                  <Table.Td>
+                    <WriteMessageLink userId={id} displayName={displayName} />
+                  </Table.Td>
+                )}
+              </Table.Tr>
+            ))
+          )}
         </Table.Tbody>
       </Table>
     </section>

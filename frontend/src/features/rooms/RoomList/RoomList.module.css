@@ -30,3 +30,13 @@
     max-width: none;
   }
 }
+
+.titleSkeleton {
+  width: 10rem;
+  height: var(--primitive-font-lineheight-2xs);
+}
+
+/* Nothing to scroll to in the skeleton: its last card is cut at the edge. */
+.itemsSkeleton {
+  overflow-x: hidden;
+}

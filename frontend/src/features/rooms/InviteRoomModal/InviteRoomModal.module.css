@@ -17,3 +17,13 @@
   background-color: var(--primitive-neo-yellow-200);
   border-radius: var(--primitive-border-radius-xl);
 }
+
+/* The search field of UserSearch: its line, its padding and its two 1px borders. */
+.searchSkeleton {
+  width: 30rem;
+  max-width: 100%;
+  height: calc(
+    var(--primitive-font-lineheight-xs) + 2 * var(--primitive-spacer-8) + 2px
+  );
+  border-radius: var(--primitive-border-radius-lg);
+}

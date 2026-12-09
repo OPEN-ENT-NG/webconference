@@ -16,3 +16,11 @@
     width: 50%;
   }
 }
+
+.cellSkeleton {
+  height: var(--primitive-font-lineheight-xs);
+}
+
+.writeSkeleton {
+  width: 11rem;
+}

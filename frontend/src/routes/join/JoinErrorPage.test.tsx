@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { mockUserInfo } from '~/mocks/handlers';
+import { holdRequest } from '~/mocks/hold';
 import { renderWithProviders } from '~/mocks/render';
 import { server } from '~/mocks/server';
 import { routes } from '~/routes';
@@ -68,6 +69,7 @@ describe('JoinErrorPage', () => {
     ).toBeInTheDocument();
     const section = await screen.findByRole('region', {
       name: 'Salle(s) ouverte(s)',
+      busy: false,
     });
     const [header, row] = within(section).getAllByRole('row');
     expect(
@@ -100,9 +102,32 @@ describe('JoinErrorPage', () => {
 
     const section = await screen.findByRole('region', {
       name: 'Salle(s) ouverte(s)',
+      busy: false,
     });
     expect(within(section).getByText('Paul Martin')).toBeInTheDocument();
     expect(within(section).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  test('stands skeleton rows in for the open rooms while they load', async () => {
+    const release = holdRequest(
+      'get',
+      `${baseURL}/rooms/:id/structure/opened-rooms`,
+    );
+    renderErrorPage('tooManySessionsPerStructure');
+
+    const section = await screen.findByRole('region', {
+      name: 'Salle(s) ouverte(s)',
+      busy: true,
+    });
+    expect(within(section).getByRole('status')).toHaveTextContent(
+      'Chargement en cours…',
+    );
+    expect(within(section).getAllByRole('columnheader')).toHaveLength(3);
+
+    release();
+    expect(await within(section).findByText('Paul Martin')).toBeInTheDocument();
+    expect(section).toHaveAttribute('aria-busy', 'false');
+    expect(within(section).queryByRole('status')).not.toBeInTheDocument();
   });
 
   test('lists no open room when the school has none left', async () => {
@@ -122,11 +147,10 @@ describe('JoinErrorPage', () => {
     ).toBeInTheDocument();
     await vi.waitFor(() => expect(isListRequested).toBe(true));
     await vi.waitFor(() =>
-      expect(screen.queryByAltText('loading')).not.toBeInTheDocument(),
+      expect(
+        screen.queryByRole('region', { name: 'Salle(s) ouverte(s)' }),
+      ).not.toBeInTheDocument(),
     );
-    expect(
-      screen.queryByRole('region', { name: 'Salle(s) ouverte(s)' }),
-    ).not.toBeInTheDocument();
     expect(
       screen.queryByText(
         "Les salles ouvertes de votre établissement n'ont pas pu être chargées.",

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { forwardRef, useImperativeHandle, useRef } from 'react';
 import i18n from '~/i18n';
+import { holdRequest } from '~/mocks/hold';
 import { renderWithRooms } from '~/mocks/render';
 import { mockRooms } from '~/mocks/rooms';
 import { server } from '~/mocks/server';
@@ -117,6 +118,32 @@ describe('InviteRoomModal', () => {
         'Veillez à bien laisser le lien de la salle dans le message.',
       ),
     ).toBeInTheDocument();
+  });
+
+  test('stands a skeleton in for the recipients search while the bookmarks load', async () => {
+    const user = userEvent.setup();
+    const release = holdRequest('get', '/directory/sharebookmark/all');
+    renderWithRooms(<RoomsPage />);
+    await user.click(
+      await screen.findByRole('button', { name: 'Actions sur la salle' }),
+    );
+    await user.click(
+      screen.getByRole('menuitem', { name: 'Envoyer une invitation' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Inviter des participants',
+    });
+
+    const skeleton = within(dialog).getByRole('status');
+    expect(skeleton).toHaveAttribute('aria-busy', 'true');
+    expect(skeleton).toHaveTextContent('Chargement en cours…');
+    expect(within(dialog).queryByRole('combobox')).not.toBeInTheDocument();
+
+    release();
+    expect(
+      await within(dialog).findByRole('combobox', { name: 'Destinataires' }),
+    ).toBeInTheDocument();
+    expect(skeleton).not.toBeInTheDocument();
   });
 
   test('names the recipients search and the message editor', async () => {

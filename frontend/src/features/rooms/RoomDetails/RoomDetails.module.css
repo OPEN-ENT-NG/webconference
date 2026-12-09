@@ -32,6 +32,40 @@
   border-top: 1px solid var(--primitive-grey-300);
 }
 
+.titleSkeleton {
+  width: 24rem;
+  max-width: 100%;
+  height: var(--primitive-font-lineheight-m);
+}
+
+.metadataSkeleton {
+  width: 20rem;
+  max-width: 100%;
+  height: var(--primitive-font-lineheight-2xs);
+}
+
+/* The height of the session badge. */
+.badgeSkeleton {
+  width: 15.2rem;
+  height: 3rem;
+}
+
+/* Below 768px, the session buttons take the full width. */
+.startSkeleton {
+  width: 100%;
+}
+
+.linksTitleSkeleton {
+  width: 16rem;
+  height: var(--primitive-font-lineheight-s);
+}
+
+@media (min-width: 768px) {
+  .startSkeleton {
+    width: 20.4rem;
+  }
+}
+
 @media (min-width: 1024px) {
   .details {
     padding-inline: var(--primitive-spacer-64);

@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
+import { holdRequest } from '~/mocks/hold';
 import { mockJoinUrl } from '~/mocks/rooms';
 import { renderWithProviders } from '~/mocks/render';
 import { server } from '~/mocks/server';
@@ -49,6 +50,19 @@ describe('JoiningPage', () => {
     expect(openJoinTarget.mock.calls[0][0]).toStrictEqual({ url: mockJoinUrl });
     expect(joins).toEqual(['/webconference/rooms/room-1/join']);
     expect(screen.queryByTestId('joining-page')).not.toBeInTheDocument();
+  });
+
+  test('stands a skeleton in for the page while the room is joined', async () => {
+    const release = holdRequest('post', `${baseURL}/rooms/:id/join`);
+    renderJoiningPage();
+
+    const skeleton = await screen.findByRole('status');
+    expect(skeleton).toHaveAttribute('aria-busy', 'true');
+    expect(skeleton).toHaveTextContent('Chargement en cours…');
+    expect(openJoinTarget).not.toHaveBeenCalled();
+
+    release();
+    await vi.waitFor(() => expect(openJoinTarget).toHaveBeenCalledTimes(1));
   });
 
   test('offers to try again when the room cannot be joined', async () => {
