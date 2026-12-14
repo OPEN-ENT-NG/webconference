@@ -47,11 +47,9 @@ public class GuestController extends ControllerHelper {
             GuestAccess access = ar.succeeded() ? ar.result() : null;
             String token = request.getParam("token");
             String error = request.getParam("error");
-            String nonce = GuestLinkHelper.generateToken();
 
             JsonObject params = new JsonObject()
                     .put("lang", I18n.acceptLanguage(request))
-                    .put("nonce", nonce)
                     .put("token", isValidToken(token) ? token : "")
                     .put("roomName", access != null && access.room != null ? access.room.getString("name") : "")
                     .put("expired", access != null && access.state == GuestLinkState.EXPIRED)
@@ -59,9 +57,11 @@ public class GuestController extends ControllerHelper {
                     .put("errorInvalidName", ERROR_INVALID_NAME.equals(error))
                     .put("errorUnavailable", access == null || ERROR_UNAVAILABLE.equals(error));
             setGuestHeaders(request);
-            // The join form redirects to the video provider, whose host depends on the room.
+            // The page is the React build of the module: its scripts, styles and images come from the
+            // module only, nothing inline. The web fonts the framework styles import from Google stay
+            // blocked for guests. The join form redirects to the video provider, whose host depends on the room.
             request.response().putHeader("Content-Security-Policy",
-                    "default-src 'none'; script-src 'nonce-" + nonce + "'; style-src 'nonce-" + nonce + "';" +
+                    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self';" +
                     " connect-src 'self'; form-action 'self' https:; base-uri 'none'; frame-ancestors 'none'");
             renderView(request, params, "guest.html", null);
         });

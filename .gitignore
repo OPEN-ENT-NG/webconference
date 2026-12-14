@@ -11,8 +11,9 @@
 /.settings
 .jshintrc
 node_modules/
-# React build copied by build.sh/Jenkinsfile: index.html goes to view/, the hashed assets to the root of public/
+# React build copied by build.sh/Jenkinsfile: the pages go to view/, the hashed assets to the root of public/
 /backend/src/main/resources/view/index.html
+/backend/src/main/resources/view/guest.html
 /backend/src/main/resources/public/*.*
 # Only the prebuilt behaviours of the former AngularJS front are kept: other ENT apps load them
 /backend/src/main/resources/public/js/*

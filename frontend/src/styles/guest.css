@@ -1,0 +1,8 @@
+/* The guest page loads no web font: the framework fetches Urbanist and Arimo from Google, which the
+   Content-Security-Policy of the page blocks. Installed on the device, they are used; otherwise the
+   system font is. */
+:root[data-product='edifice2d'] {
+  --font-family-title: Urbanist, system-ui, sans-serif;
+  --font-family-body: Arimo, system-ui, sans-serif;
+  --font-button-family: Urbanist, system-ui, sans-serif;
+}

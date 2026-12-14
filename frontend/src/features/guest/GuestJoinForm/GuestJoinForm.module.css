@@ -1,0 +1,46 @@
+.title {
+  margin: 0;
+}
+
+.room {
+  margin: 0;
+  font-family: var(--font-family-body);
+  font-size: var(--primitive-font-size-default);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--primitive-font-lineheight-xs);
+  overflow-wrap: anywhere;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--primitive-spacer-16);
+}
+
+/* The mockup sets the field 8px below its label, which the framework places 4px above it. Inline,
+   the label would also sit on the taller line of the body text. */
+.label {
+  display: flex;
+  margin-bottom: var(--primitive-spacer-8);
+  color: var(--primitive-grey-900);
+  line-height: var(--primitive-font-lineheight-2xs);
+}
+
+/* The mockup gives this button the blue of the design system, not the yellow of the edifice2d
+   buttons. */
+.join {
+  --btn-beta-bg: var(--primitive-blue-700);
+  --btn-beta-bg-hover: var(--primitive-blue-700);
+  --btn-beta-bg-pressed: var(--primitive-blue-900);
+  --btn-beta-bg-disabled: var(--primitive-blue-300);
+  --btn-beta-color: var(--primitive-white);
+  --btn-beta-color-disabled: var(--primitive-white);
+  width: 100%;
+}
+
+.note {
+  margin: 0;
+  color: var(--primitive-text-color-subtext);
+  font-size: var(--primitive-font-size-caption);
+  line-height: var(--primitive-font-lineheight-3xs);
+}

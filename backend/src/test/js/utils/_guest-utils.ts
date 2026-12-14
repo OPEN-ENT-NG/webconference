@@ -47,26 +47,28 @@ export function locationOf(res: RefinedResponse<any>): string {
   return (res.headers["Location"] || "") as string;
 }
 
-// Markers of the server-rendered guest page (view/guest.html).
+// The guest page (view/guest.html) is drawn by React from the data the server writes on its root.
+function pageData(res: RefinedResponse<any>, name: string): boolean {
+  return (res.body as string).indexOf(`data-${name}="true"`) >= 0;
+}
+
 export function showsJoinForm(res: RefinedResponse<any>): boolean {
-  return (res.body as string).indexOf('id="guest-form"') >= 0;
+  return (
+    (res.body as string).indexOf('id="guest-root"') >= 0 &&
+    !pageData(res, "expired")
+  );
 }
 
 export function showsUnavailableError(res: RefinedResponse<any>): boolean {
-  return (res.body as string).indexOf('class="guest-error" role="alert"') >= 0;
+  return pageData(res, "error-unavailable");
 }
 
 export function showsInvalidNameError(res: RefinedResponse<any>): boolean {
-  return (res.body as string).indexOf('id="guest-name-error"') >= 0;
+  return pageData(res, "error-invalid-name");
 }
 
 export function showsWaitingMessage(res: RefinedResponse<any>): boolean {
-  const body = res.body as string;
-  const start = body.indexOf('id="guest-waiting"');
-  return (
-    start >= 0 &&
-    body.substring(start, body.indexOf(">", start)).indexOf("hidden") < 0
-  );
+  return pageData(res, "waiting");
 }
 
 /** Guest responses must not be cached, sent as referrer nor indexed. */

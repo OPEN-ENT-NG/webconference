@@ -127,9 +127,10 @@ export default ({ mode }: { mode: string }) => {
         reportsDirectory: './coverage/webconference',
         provider: 'v8',
         include: ['src/**/*.{ts,tsx}'],
-        // The entry point only mounts the app, and the mocks and integration helpers are test code.
+        // The entry points only mount the pages, and the mocks and integration helpers are test code.
         exclude: [
           'src/main.tsx',
+          'src/guest.tsx',
           'src/mocks/**',
           'src/integration/**',
           'src/**/*.test.{ts,tsx}',

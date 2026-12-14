@@ -105,7 +105,7 @@ export function testGuestLink(data: InitData) {
         const csp = (r.headers["Content-Security-Policy"] || "") as string;
         return (
           csp.indexOf("default-src 'none'") >= 0 &&
-          csp.indexOf("script-src 'nonce-") >= 0 &&
+          csp.indexOf("script-src 'self';") >= 0 &&
           csp.indexOf("frame-ancestors 'none'") >= 0
         );
       },

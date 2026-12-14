@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- Rendered by GuestController with Mustache: the server fills the page data, the React page reads it. -->
+<html lang="{{lang}}" data-product="edifice2d">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>{{#i18n}}webconference.guest.title{{/i18n}}</title>
+  </head>
+  <body>
+    <div
+      id="guest-root"
+      data-token="{{token}}"
+      data-room-name="{{roomName}}"
+      data-expired="{{expired}}"
+      data-waiting="{{waiting}}"
+      data-error-invalid-name="{{errorInvalidName}}"
+      data-error-unavailable="{{errorUnavailable}}"
+    ></div>
+    <script type="module" src="/src/guest.tsx"></script>
+  </body>
+</html>
