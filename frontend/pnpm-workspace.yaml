@@ -1,0 +1,6 @@
+# Dependency cooldown: only install versions published at least 7 days ago
+# (in minutes), so a compromised release is caught before it reaches the app.
+minimumReleaseAge: 10080
+# The Edifice packages follow dist-tags republished with every framework change.
+minimumReleaseAgeExclude:
+  - '@edifice.io/*'

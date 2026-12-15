@@ -52,7 +52,7 @@
     "@testing-library/jest-dom": "6.5.0",
     "@testing-library/react": "16.0.1",
     "@testing-library/user-event": "14.5.2",
-    "@types/node": "18.19.130",
+    "@types/node": "24.19.4",
     "@types/react": "18.3.27",
     "@types/react-dom": "18.3.7",
     "@vitejs/plugin-react": "4.7.0",
@@ -72,8 +72,8 @@
     "vite-tsconfig-paths": "5.1.4",
     "vitest": "2.1.9"
   },
-  "packageManager": "pnpm@9.12.2",
+  "packageManager": "pnpm@10.34.5",
   "engines": {
-    "node": "20"
+    "node": "24"
   }
 }
