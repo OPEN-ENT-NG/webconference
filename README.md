@@ -16,10 +16,10 @@
     "bigbluebutton": {
         "host": "${webConferenceBBBHost}",
         "api_endpoint": "${webConferenceBBBAPIEndpoint}",
-        "secret": "${webConferenceBBBAPIEndpoint}"
+        "secret": "${webConferenceBBBSecret}"
     },
     "share": {
-        "overrideDefaultActions": "${webConferenceDefaultShare}"
+        "overrideDefaultActions": ${webConferenceDefaultShare}
     }
   }
 }
@@ -32,6 +32,7 @@ allowPublicLink = ${String}
 zimbraMaxRecipients = Integer
 webConferenceBBBHost = ${String}
 webConferenceBBBAPIEndpoint = ${String}
+webConferenceBBBSecret = ${String}
 webConferenceDefaultShare = Array(String)
 </pre>
 
