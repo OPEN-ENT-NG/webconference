@@ -19,3 +19,4 @@ gradle*
 target
 dependency-reduced-pom.xml
 edifice
+package-lock.json
